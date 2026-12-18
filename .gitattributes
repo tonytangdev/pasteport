@@ -1,0 +1,6 @@
+# Line endings are LF on every platform, so that formatting checks agree
+# between a Windows checkout and the others.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
