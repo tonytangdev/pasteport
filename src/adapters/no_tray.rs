@@ -14,6 +14,7 @@ pub(crate) struct Tray;
 
 #[expect(
     clippy::unused_self,
+    clippy::unnecessary_wraps,
     reason = "has the shape of the tray that other systems show"
 )]
 impl Tray {
