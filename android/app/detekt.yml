@@ -11,7 +11,16 @@ exceptions:
   ObjectExtendsThrowable:
     active: true
 
+complexity:
+  # What is drawn is told everything it shows and does, so a screen has many
+  # parameters by design; Compose functions only.
+  LongParameterList:
+    ignoreAnnotated: ["Composable"]
+
 naming:
+  # Compose names what it draws like a type, and Android lint insists on it.
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"]
   # Off: files are named for what they do (Sending, Receiving) and hold the
   # functions that do it next to the one type they return.
   MatchingDeclarationName:
@@ -26,6 +35,10 @@ potential-bugs:
     active: true
 
 style:
+  # Sizes and colours are the drawing itself: a name for each would only repeat
+  # where it is used. The defaults already leave tests out.
+  MagicNumber:
+    excludes: ["**/test/**", "**/screens/**"]
   # Off: early returns are how this code refuses bad input, one line per
   # reason. Size is held down by LongMethod and CyclomaticComplexMethod.
   ReturnCount:

@@ -6,10 +6,10 @@ private let searchBeforeTailscale = 2.0
 public func send(
     _ content: String, to computer: PairedComputer?, over neighbourhood: some Neighbourhood
 ) async -> Delivery {
-    guard let computer else { return .failed("Open pasteport and pair it with your computer first") }
-    guard !content.allSatisfy(\.isWhitespace) else { return .failed("Nothing to send") }
+    guard let computer else { return .failed(.notPaired) }
+    guard !content.allSatisfy(\.isWhitespace) else { return .failed(.nothingToSend) }
 
-    var problem = Undelivered.outOfReach
+    var problem = Problem.outOfReach
     for (place, patience) in await routes(to: computer, over: neighbourhood) {
         do {
             let reply = try await neighbourhood.post(
@@ -22,11 +22,11 @@ public func send(
             // Where it was last, this only means that addresses have moved on.
             case .someoneElse: if place != .lastSeen { problem = .someoneElse }
             // It may have arrived, so it is never sent again: a link would open twice.
-            case .cutOff: return .failed(reason(for: .cutOff))
+            case .cutOff: return .failed(.cutOff)
             }
         }
     }
-    return .failed(reason(for: problem))
+    return .failed(problem)
 }
 
 private func routes(
@@ -51,17 +51,7 @@ private func delivery(for reply: Reply) -> Delivery {
     switch (reply.status, reply.line(0)) {
     case (200, "opened"): .opened
     case (200, _): .copied
-    case (403, _): .failed("Your computer no longer knows this device. Pair with it again")
-    default: .failed("Your computer received it but could not use it")
-    }
-}
-
-private func reason(for problem: Undelivered) -> String {
-    switch problem {
-    case .outOfReach:
-        "Could not reach your computer. Is pasteport running there, on the same Wi-Fi or with Tailscale on both?"
-    case .someoneElse:
-        "Nothing was sent: what answered is not the computer you paired with. Pair with your computer again"
-    case .cutOff: "The connection broke. Check on your computer whether it arrived"
+    case (403, _): .failed(.forgotten)
+    default: .failed(.unusable)
     }
 }

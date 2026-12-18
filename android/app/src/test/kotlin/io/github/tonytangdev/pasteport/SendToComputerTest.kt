@@ -35,8 +35,6 @@ class SendToComputerTest {
     private fun send(content: String, computer: StandInComputer) =
         send(content, StandInNeighbourhood(found = computer.address))
 
-    private fun reasonOf(delivery: Delivery) = (delivery as Delivery.Failed).reason
-
     @After
     fun stopComputers() = started.forEach { it.close() }
 
@@ -69,7 +67,8 @@ class SendToComputerTest {
 
         val delivery = send("hunter2", impostor)
 
-        assertTrue(reasonOf(delivery).startsWith("Nothing was sent"))
+        assertTrue(delivery.message.startsWith("Nothing was sent"))
+        assertEquals(Whereabouts.HERE, delivery.whereabouts)
         assertEquals(0, impostor.heard.size)
     }
 
@@ -141,7 +140,7 @@ class SendToComputerTest {
 
         val delivery = send("hunter2", StandInNeighbourhood(tailscale = impostor.address))
 
-        assertTrue(reasonOf(delivery).startsWith("Nothing was sent"))
+        assertTrue(delivery.message.startsWith("Nothing was sent"))
         assertEquals(0, impostor.heard.size)
     }
 
@@ -173,7 +172,8 @@ class SendToComputerTest {
 
         val delivery = send("https://example.com", neighbourhood)
 
-        assertTrue(reasonOf(delivery).contains("Check on your computer"))
+        assertTrue(delivery.message.contains("Check on your computer"))
+        assertEquals(Whereabouts.UNKNOWN, delivery.whereabouts)
         assertEquals(1, breaking.heard.size)
     }
 
@@ -181,14 +181,14 @@ class SendToComputerTest {
     fun `a computer that forgot this phone asks for a new pairing`() {
         val delivery = send("482913", computerThatReplies(403, "this device is not allowed to send here"))
 
-        assertTrue(reasonOf(delivery).contains("Pair with it again"))
+        assertTrue(delivery.message.contains("Pair with it again"))
     }
 
     @Test
     fun `a computer that could not do it says so`() {
         val delivery = send("482913", computerThatReplies(500, "the computer could not do that"))
 
-        assertEquals("Your computer received it but could not use it", reasonOf(delivery))
+        assertEquals(Delivery.Failed(Problem.UNUSABLE), delivery)
     }
 
     @Test
@@ -196,7 +196,7 @@ class SendToComputerTest {
         val gone = computerThatReplies(200, "copied").apply { close() }
 
         listOf(StandInNeighbourhood(gone.address, gone.address), StandInNeighbourhood()).forEach {
-            assertTrue(reasonOf(send("482913", it)).startsWith("Could not reach your computer"))
+            assertTrue(send("482913", it).message.startsWith("Could not reach your computer"))
         }
     }
 
@@ -204,7 +204,7 @@ class SendToComputerTest {
     fun `nothing is sent when there is nothing to send`() {
         val computer = computerThatReplies(200, "copied")
 
-        assertEquals("Nothing to send", reasonOf(send("  \n", computer)))
+        assertEquals(Delivery.Failed(Problem.NOTHING_TO_SEND), send("  \n", computer))
         assertEquals(0, computer.heard.size)
     }
 
@@ -212,6 +212,15 @@ class SendToComputerTest {
     fun `sending before pairing asks to pair`() {
         val delivery = send("482913", StandInNeighbourhood(), computer = null)
 
-        assertEquals("Open pasteport and pair it with your computer first", reasonOf(delivery))
+        assertEquals(Delivery.Failed(Problem.NOT_PAIRED), delivery)
+    }
+
+    @Test
+    fun `only a problem that pairing solves asks to pair again`() {
+        val (solved, others) = Problem.entries.partition { it.needsPairing }
+
+        assertEquals(listOf(Problem.NOT_PAIRED, Problem.SOMEONE_ELSE, Problem.FORGOTTEN), solved)
+        assertTrue(solved.all { "pair" in Delivery.Failed(it).message.lowercase() })
+        assertTrue(others.none { "pair " in Delivery.Failed(it).message.lowercase() })
     }
 }

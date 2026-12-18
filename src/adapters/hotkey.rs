@@ -4,7 +4,7 @@ use global_hotkey::GlobalHotKeyManager;
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 
 pub(crate) const NAME: &str = if cfg!(target_os = "macos") {
-    "Ctrl+Option+Cmd+V"
+    "⌃⌥⌘V"
 } else {
     "Ctrl+Alt+Win+V"
 };

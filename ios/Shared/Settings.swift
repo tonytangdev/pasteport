@@ -60,7 +60,7 @@ enum Settings {
 /// Sends to the paired computer.
 func sendToComputer(_ content: String) async -> Delivery {
     guard let neighbourhood = Settings.neighbourhood else {
-        return .failed("Unlock this device once, then try again")
+        return .failed(.locked)
     }
     return await send(content, to: Settings.computer, over: neighbourhood)
 }

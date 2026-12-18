@@ -12,4 +12,7 @@
     <issue id="NewerVersionAvailable" severity="ignore" />
     <!-- Same, for Gradle and the Android Gradle plugin. -->
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <!-- Fires because checks that a library brings along are older than lint itself.
+         Nothing here can fix that, and the checks it skips are for Fragments, which the app has none of. -->
+    <issue id="ObsoleteLintCustomCheck" severity="ignore" />
 </lint>

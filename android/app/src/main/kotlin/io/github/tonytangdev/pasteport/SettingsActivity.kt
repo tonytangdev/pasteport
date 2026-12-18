@@ -1,26 +1,60 @@
 package io.github.tonytangdev.pasteport
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.LinearLayout
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.tonytangdev.pasteport.screens.CompareScreen
+import io.github.tonytangdev.pasteport.screens.ConnectingScreen
+import io.github.tonytangdev.pasteport.screens.LookingScreen
+import io.github.tonytangdev.pasteport.screens.SendingScreen
+import io.github.tonytangdev.pasteport.screens.WaitingScreen
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
-/** The only screen: pair with a computer, and try it. */
-class SettingsActivity : ColumnActivity() {
+/** The app itself: pair with a computer, and send it the clipboard. */
+class SettingsActivity : ComponentActivity() {
+    private sealed interface Stage {
+        data class Looking(val problem: String? = null) : Stage
+
+        data object Connecting : Stage
+
+        data class Comparing(val pairing: Pairing, val step: PairingStep.Compare) : Stage
+
+        data class Waiting(val computer: String) : Stage
+
+        data class Paired(
+            val computer: PairedComputer,
+            val isSending: Boolean = false,
+            val delivery: Delivery? = null,
+        ) : Stage
+    }
+
+    private var stage by mutableStateOf<Stage>(Stage.Looking())
+    private var typed by mutableStateOf<String?>(null)
+    private val sightings = mutableStateListOf<Sighting>()
     private var search: AutoCloseable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Receiving from the computer shows notifications, and needs the listener running.
         askToShowNotifications()
         ReceiveService.start(this)
-        val computer = Settings(this).computer
-        if (computer == null) showComputers() else showPaired(computer)
+        if (intent.action == ACTION_PAIR) lookForComputers() else goHome()
+        setContent { Screen() }
     }
 
     override fun onDestroy() {
@@ -28,41 +62,71 @@ class SettingsActivity : ColumnActivity() {
         super.onDestroy()
     }
 
-    private fun showComputers(problem: String? = null) {
-        stopLooking()
-        val status = text(problem ?: getString(R.string.pair_looking), BODY_TEXT_SP)
-        val found = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val typed = field(getString(R.string.pair_address))
-        show(
-            text(getString(R.string.pair_how), BODY_TEXT_SP),
-            found,
-            status,
-            text(getString(R.string.pair_by_address), BODY_TEXT_SP),
-            typed,
-            button(getString(R.string.pair_connect)) { pairWithTyped(typed.text.toString()) },
+    @Composable
+    private fun Screen() = when (val now = stage) {
+        is Stage.Looking -> LookingScreen(
+            computers = sightings.map { it.name },
+            problem = now.problem,
+            onPick = { name -> sightings.firstOrNull { it.name == name }?.let { pairWith { it.address } } },
+            typed = typed,
+            onType = { typed = it },
+            onConnect = {
+                val name = typed.orEmpty()
+                if (name.isNotEmpty()) pairWith { tailnetAddress(name) { InetAddress.getAllByName(it).toList() } }
+            },
+            onCancel = if (Settings(this).computer == null) null else ::goHome,
         )
-        val listed = mutableSetOf<String>()
-        search = DiscoveryService(this).look { sighting ->
-            runOnUiThread {
-                if (sighting.isAdding && listed.add(sighting.name)) {
-                    found.addView(button(sighting.name) { pairWith { sighting.address } })
-                }
-            }
-        }
+
+        Stage.Connecting -> ConnectingScreen()
+
+        is Stage.Comparing -> CompareScreen(
+            computer = now.step.computer,
+            code = now.step.code,
+            onSame = {
+                stage = Stage.Waiting(now.step.computer)
+                thread { follow(now.pairing, now.pairing.confirm()) }
+            },
+            onDifferent = { lookForComputers(PairingStep.DifferentCodes.reason) },
+        )
+
+        is Stage.Waiting -> WaitingScreen(now.computer)
+
+        is Stage.Paired -> SendingScreen(
+            computer = now.computer.name,
+            isSending = now.isSending,
+            delivery = now.delivery,
+            onSendClipboard = { send(now.computer, clipboardText()) },
+            onTest = { send(now.computer, "Hello from pasteport") },
+            onReplace = { lookForComputers() },
+        )
     }
 
-    private fun pairWithTyped(typed: String) = pairWith {
-        tailnetAddress(typed) { InetAddress.getAllByName(it).toList() }
+    private fun goHome() {
+        val computer = Settings(this).computer ?: return lookForComputers()
+        stopLooking()
+        typed = null
+        stage = Stage.Paired(computer)
+    }
+
+    private fun lookForComputers(problem: String? = null) {
+        stopLooking()
+        sightings.clear()
+        stage = Stage.Looking(problem)
+        search = DiscoveryService(this).look { sighting ->
+            runOnUiThread {
+                if (sighting.isAdding && sightings.none { it.name == sighting.name }) sightings += sighting
+            }
+        }
     }
 
     /** [find] may look a name up, so it is called off the main thread. */
     private fun pairWith(find: () -> InetSocketAddress?) {
         stopLooking()
-        show(text(getString(R.string.pair_connecting), BODY_TEXT_SP))
+        stage = Stage.Connecting
         thread {
             val address = find()
             if (address == null) {
-                runOnUiThread { showComputers(getString(R.string.pair_not_found)) }
+                runOnUiThread { lookForComputers(getString(R.string.pair_not_found)) }
                 return@thread
             }
             val encryption = Settings(this).encryption
@@ -89,40 +153,21 @@ class SettingsActivity : ColumnActivity() {
         }
         runOnUiThread {
             when (step) {
-                is PairingStep.Failed -> showComputers(step.reason)
-
-                is PairingStep.Paired -> showPaired(step.computer)
-
-                is PairingStep.Compare -> show(
-                    text(getString(R.string.pair_compare, step.computer), BODY_TEXT_SP),
-                    text(step.code.chunked(CODE_GROUP).joinToString(" "), CODE_TEXT_SP),
-                    button(getString(R.string.pair_same)) {
-                        show(text(getString(R.string.pair_waiting), BODY_TEXT_SP))
-                        thread { follow(pairing, pairing.confirm()) }
-                    },
-                    button(getString(R.string.pair_cancel)) { showComputers() },
-                )
+                is PairingStep.Failed -> lookForComputers(step.reason)
+                is PairingStep.Paired -> goHome()
+                is PairingStep.Compare -> stage = Stage.Comparing(pairing, step)
             }
         }
     }
 
-    private fun showPaired(computer: PairedComputer) {
-        val result = text("", BODY_TEXT_SP)
-        show(
-            text(getString(R.string.paired_with, computer.name), TITLE_TEXT_SP),
-            text(getString(R.string.paired_usage), BODY_TEXT_SP),
-            button(getString(R.string.paired_test)) {
-                result.setText(R.string.sending)
-                thread {
-                    val encryption = Settings(this).encryption
-                    val delivery =
-                        sendToComputer(computer, "Hello from pasteport", encryption, DiscoveryService(this))
-                    runOnUiThread { result.text = delivery.message }
-                }
-            },
-            result,
-            button(getString(R.string.paired_replace)) { showComputers() },
-        )
+    private fun send(computer: PairedComputer, content: String) {
+        stage = Stage.Paired(computer, isSending = true)
+        thread {
+            val delivery = sendVisibly {
+                sendToComputer(computer, content, Settings(this).encryption, DiscoveryService(this))
+            }
+            runOnUiThread { stage = Stage.Paired(computer, delivery = delivery) }
+        }
     }
 
     private fun stopLooking() {
@@ -138,12 +183,14 @@ class SettingsActivity : ColumnActivity() {
         }
     }
 
-    private companion object {
-        const val BODY_TEXT_SP = 16f
-        const val TITLE_TEXT_SP = 22f
-        const val CODE_TEXT_SP = 44f
-        const val CODE_GROUP = 3
-        const val SECRET_BYTES = 32
-        const val BETWEEN_QUESTIONS_MILLIS = 1000L
+    companion object {
+        private const val ACTION_PAIR = "io.github.tonytangdev.pasteport.action.PAIR"
+        private const val SECRET_BYTES = 32
+        private const val BETWEEN_QUESTIONS_MILLIS = 1000L
+
+        /** Opens the app where it looks for a computer, also when it has one already. */
+        fun pairIntent(context: Context): Intent = Intent(context, SettingsActivity::class.java)
+            .setAction(ACTION_PAIR)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }

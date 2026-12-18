@@ -7,7 +7,8 @@
 # Desktop agent: src/main.rs and files in src/adapters/ are adapters; every
 # other file in src/ is core.
 # Android app: files named *Activity.kt, *Service.kt, *Receiver.kt and
-# Settings.kt are adapters; every other main source file is core.
+# Settings.kt are adapters, and so is everything in screens/; every other main
+# source file is core.
 # iOS app: everything in ios/PasteportKit/Sources/PasteportCore/ is core; every
 # other source file is an adapter.
 # A new file is therefore core unless its name or folder says otherwise.
@@ -50,7 +51,7 @@ found=$(grep -nE '#\[(cfg\(test\)|test|tokio::test)' $(git ls-files 'src/*.rs') 
 
 # --- Android app -------------------------------------------------------------
 
-adapter_file='/([A-Za-z]+(Activity|Service|Receiver)|Settings)\.kt$'
+adapter_file='/(screens/[A-Za-z]+|[A-Za-z]+(Activity|Service|Receiver)|Settings)\.kt$'
 kotlin_main=$(git ls-files 'android/app/src/main/*.kt')
 kotlin_core=$(echo "$kotlin_main" | grep -vE "$adapter_file")
 adapter_names=$(echo "$kotlin_main" | grep -E "$adapter_file" | sed -E 's|.*/([A-Za-z]+)\.kt$|\1|' | paste -sd '|' -)

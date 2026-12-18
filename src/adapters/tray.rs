@@ -98,7 +98,7 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
         )?)?;
     }
     menu.append(&if view.adding {
-        MenuItem::with_id(STOP_ADDING, "Stop adding a device", true, None)
+        MenuItem::with_id(STOP_ADDING, "Stop looking for a device", true, None)
     } else {
         MenuItem::with_id(ADD, "Add a device…", true, None)
     })?;
@@ -126,7 +126,7 @@ fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::
     if device.identifier.is_some() {
         entry.append(&CheckMenuItem::with_id(
             format!("{HOTKEY_TO}{}", device.fingerprint),
-            format!("{} sends here", hotkey::NAME),
+            format!("{} sends the clipboard here", hotkey::NAME),
             true,
             has_hotkey,
             None,
@@ -134,7 +134,7 @@ fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::
     }
     entry.append(&MenuItem::with_id(
         format!("{REMOVE}{}", device.fingerprint),
-        "Remove",
+        "Remove this device",
         true,
         None,
     ))?;

@@ -3,22 +3,42 @@
     <string name="send_to_computer">Send to computer</string>
     <string name="clipboard_to_computer">Clipboard to computer</string>
 
-    <!-- The settings screen. -->
-    <string name="pair_how">On your computer, choose “Add a device…” in pasteport’s menu. Then tap your computer here. Both must be on the same Wi-Fi.</string>
+    <!-- Pairing. -->
     <string name="pair_looking">Looking for your computer…</string>
-    <string name="pair_by_address">Not there? Some networks hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead.</string>
+    <string name="pair_still_looking">Still looking…</string>
+    <string name="pair_how">On your computer, open the Pasteport menu and choose “Add a device…”</string>
+    <string name="pair_same_wifi">Both must be on the same Wi-Fi.</string>
+    <string name="pair_found">Found</string>
+    <string name="pair">Pair</string>
+    <string name="pair_with">Pair with %1$s</string>
+    <string name="pair_is_this_it">Is this your computer?</string>
+    <string name="pair_which_one">Which one is yours?</string>
+    <string name="pair_next">Next, you compare a code on both screens.</string>
+    <string name="pair_not_showing">It’s not showing up</string>
+    <string name="pair_not_showing_title">Not showing up?</string>
+    <string name="pair_by_address">On your computer, choose “Add a device…” in the Pasteport menu. Some networks still hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead.</string>
     <string name="pair_address">Tailscale name or address</string>
     <string name="pair_connect">Connect</string>
     <string name="pair_not_found">That is not a Tailscale name or address. Is Tailscale on?</string>
     <string name="pair_connecting">Connecting…</string>
     <string name="pair_compare">Does %1$s show the same code?</string>
     <string name="pair_same">Same code</string>
+    <string name="pair_different">Different</string>
     <string name="pair_cancel">Cancel</string>
-    <string name="pair_waiting">Now confirm on your computer…</string>
-    <string name="paired_with">Paired with %1$s</string>
-    <string name="paired_usage">Share a link or text from any app and pick pasteport, or add the “Clipboard to computer” tile to Quick Settings. What your computer sends back arrives here: text on the clipboard, links as a notification.</string>
+    <string name="pair_waiting_for">Waiting for</string>
+    <string name="pair_waiting">Now confirm on your computer</string>
+    <string name="pair_waiting_how">It shows a code and asks whether it is the same.</string>
+
+    <!-- Sending. -->
+    <string name="paired_with">Paired with</string>
+    <string name="not_your_computer">Not your computer</string>
+    <string name="your_computer">Your computer</string>
+    <string name="send_clipboard">Send the clipboard</string>
+    <string name="paired_usage">Or share a link or text from any app and pick Pasteport. What your computer sends back arrives here too.</string>
     <string name="paired_test">Send a test</string>
-    <string name="paired_replace">Pair with another computer</string>
+    <string name="paired_replace">Change computer</string>
+    <string name="pair_again">Pair again</string>
+    <string name="done">Done</string>
     <string name="sending">Sending…</string>
 
     <!-- Notifications. -->

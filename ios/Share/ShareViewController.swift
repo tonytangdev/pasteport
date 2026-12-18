@@ -4,7 +4,7 @@ import SwiftUI
 /// Sends what was shared, says what happened, and disappears.
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
-    private static let timeToReadSeconds = 1.2
+    private static let timeToReadSeconds = 1.6
 
     private lazy var result = UIHostingController(rootView: ShareResult { [weak self] in self?.finish() })
 
@@ -18,9 +18,8 @@ final class ShareViewController: UIViewController {
 
         Task {
             let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-            let content = await whatToSend(from: items.flatMap { $0.attachments ?? [] })
-            let delivery = await sendToComputer(content)
-            result.rootView.message = delivery.message
+            let delivery = await sendVisibly { await whatToSend(from: items.flatMap { $0.attachments ?? [] }) }
+            result.rootView.delivery = delivery
             AccessibilityNotification.Announcement(delivery.message).post()
             // A failure stays until it is dismissed: it says what to do about it.
             if case .failed = delivery { return }
@@ -35,23 +34,35 @@ final class ShareViewController: UIViewController {
 }
 
 struct ShareResult: View {
-    var message: String?
+    var delivery: Delivery?
     let done: () -> Void
+    @State private var hasLeft = false
 
     init(done: @escaping () -> Void) {
         self.done = done
     }
 
     var body: some View {
-        VStack(spacing: 24) {
-            if let message {
-                Text(message).font(.headline).multilineTextAlignment(.center)
+        Plug(
+            fit: Fit(after: delivery), computerLook: ComputerLook(after: delivery),
+            parcel: delivery.map(ParcelPlace.init(after:)) ?? (hasLeft ? .onItsWay : .leaving)
+        ) {
+            ComputerSays(name: Settings.computer?.name ?? "Your computer", delivery: delivery)
+        } device: {
+            if let delivery {
+                if !isThere { Text(delivery.title).font(.title2.bold()) }
+                if !delivery.advice.isEmpty { Text(delivery.advice) }
             } else {
-                ProgressView("Sending…")
+                Text("Sending…").font(.title2.bold())
             }
-            Button("Done", action: done).buttonStyle(.borderedProminent)
+            Spacer(minLength: 0)
+            Button("Done", action: done).buttonStyle(.block)
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            try? await Task.sleep(for: Journey.start)
+            hasLeft = true
+        }
     }
+
+    private var isThere: Bool { delivery?.whereabouts == .atTheComputer }
 }

@@ -23,6 +23,13 @@ sealed interface PairingStep {
 
     /** [reason] is shown to the person as it is. */
     data class Failed(val reason: String) : PairingStep
+
+    companion object {
+        /** The person here saw another code than the computer shows. */
+        val DifferentCodes = Failed(
+            "Nothing was paired, because the codes were different. Cancel on your computer too, then try again",
+        )
+    }
 }
 
 /** This phone, as the computer gets to know it. [tailscale] is its address there, if it has one. */
@@ -48,7 +55,7 @@ class Pairing(
         when (begun.status) {
             HTTP_OK -> compare(begun)
             HTTP_CONFLICT -> PairingStep.Failed("Your computer is pairing with another phone. Try again in a moment")
-            else -> PairingStep.Failed("Choose “Add a device…” in pasteport’s menu on your computer first")
+            else -> PairingStep.Failed("Choose “Add a device…” in Pasteport’s menu on your computer first")
         }
     }
 

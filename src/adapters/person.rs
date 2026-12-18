@@ -10,7 +10,7 @@ impl Person for AtThisComputer {
         let (first, last) = code.split_at_checked(3).unwrap_or((code, ""));
         let question = format!(
             "{phone} wants to pair with this computer.\n\n{first} {last}\n\n\
-             Does the phone show the same code?"
+             Does {phone} show the same code?"
         );
         // Waits for a person, which the connection must not.
         std::thread::spawn(move || answer(ask(&question)));

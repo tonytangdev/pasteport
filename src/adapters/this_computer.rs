@@ -74,7 +74,7 @@ fn show_notification(message: &str) -> Result<(), String> {
 #[cfg(not(target_os = "macos"))]
 fn show_notification(message: &str) -> Result<(), String> {
     notify_rust::Notification::new()
-        .summary("pasteport")
+        .summary("Pasteport")
         .body(message)
         .show()
         .map(|_| ())

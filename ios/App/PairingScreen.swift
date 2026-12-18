@@ -8,26 +8,40 @@ struct PairingScreen: View {
     let cancel: (() -> Void)?
     let paired: (PairedComputer) -> Void
 
+    private enum Stage {
+        case looking
+        case connecting
+        case comparing(Comparison)
+        case waiting(Comparison)
+    }
+
+    @State private var stage = Stage.looking
     @State private var computers: [String] = []
-    @State private var comparison: Comparison?
     @State private var problem: String?
-    @State private var typed = ""
-    @State private var waitingFor: LocalizedStringKey?
+    /// Kept here, so that a typed address can be corrected when it did not work.
+    @State private var typed: String?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if let waitingFor {
-                    Section { ProgressView(waitingFor) }
-                } else if let comparison {
-                    compare(comparison)
-                } else {
-                    choose
+        Group {
+            switch stage {
+            case .looking:
+                LookingView(computers: computers, problem: problem, typed: $typed, cancel: cancel, pair: pairWith)
+            case .connecting:
+                Plug(fit: .apart) {
+                    Text("Connecting…").font(.title.bold())
+                } device: {
+                    Text("Next, you compare a code on both screens.").font(.title3)
                 }
-            }
-            .navigationTitle("Pasteport")
-            .toolbar {
-                if let cancel, waitingFor == nil { Button("Cancel", action: cancel) }
+            case .comparing(let comparison):
+                compare(comparison)
+            case .waiting(let comparison):
+                Plug(fit: .halfway) {
+                    Text("Waiting for").opacity(0.8)
+                    Text(comparison.computerName).font(.title.bold())
+                } device: {
+                    Text("Now confirm on your computer").font(.title.bold())
+                    Text("It shows a code and asks whether it is the same.").font(.title3)
+                }
             }
         }
         .task {
@@ -35,57 +49,20 @@ struct PairingScreen: View {
         }
     }
 
-    @ViewBuilder private var choose: some View {
-        if let problem {
-            Section { Text(problem) }
-        }
-        Section {
-            ForEach(computers, id: \.self) { name in
-                Button(name) { pairWith { .named(name) } }
-            }
-            if computers.isEmpty { ProgressView("Looking for your computer…") }
-        } header: {
-            Text("Your computer")
-        } footer: {
-            Text(
-                "On your computer, choose “Add a device…” in pasteport’s menu. Both must be on the same Wi-Fi. If iOS asks, allow pasteport to find devices on it."
-            )
-        }
-        Section {
-            TextField("Tailscale name or address", text: $typed)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .onSubmit(pairWithTyped)
-            Button("Connect", action: pairWithTyped).disabled(typed.isEmpty)
-        } header: {
-            Text("Not there?")
-        } footer: {
-            Text(
-                "Some networks hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead."
-            )
-        }
-    }
-
     private func compare(_ comparison: Comparison) -> some View {
-        Section {
-            Text(comparison.code.prefix(3) + " " + comparison.code.suffix(3))
-                .font(.system(size: 48, weight: .semibold, design: .monospaced))
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(comparison.code.map(String.init).joined(separator: " "))
-            Button("Same code") { confirmSame(comparison) }
-            Button("Cancel", role: .cancel) { self.comparison = nil }
-        } header: {
-            Text("Does \(comparison.computerName) show the same code?")
+        Plug(fit: .apart, code: comparison.code) {
+            Text(comparison.computerName).font(.title.bold())
+        } device: {
+            Text("Does \(comparison.computerName) show the same code?").font(.title3.weight(.semibold))
+            Spacer(minLength: 0)
+            // Alike on purpose: neither may be the one to tap without looking.
+            Button("Same code") { confirmSame(comparison) }.buttonStyle(.block)
+            Button("Different") { follow(differentCodes) }.buttonStyle(.block)
         }
-    }
-
-    private func pairWithTyped() {
-        pairWith { [typed] in await tailnetPlace(typed: typed, lookUp: addresses(of:)) }
     }
 
     private func pairWith(_ find: @escaping @MainActor () async -> Place?) {
-        follow(waitingFor: "Connecting…") { neighbourhood in
+        take(.connecting) { neighbourhood in
             guard let place = await find() else {
                 return .failed("That is not a Tailscale name or address. Is Tailscale on?")
             }
@@ -94,30 +71,31 @@ struct PairingScreen: View {
     }
 
     private func confirmSame(_ comparison: Comparison) {
-        follow(waitingFor: "Now confirm on your computer…") { neighbourhood in
+        take(.waiting(comparison)) { neighbourhood in
             await confirm(comparison, over: neighbourhood)
         }
     }
 
-    private func follow(
-        waitingFor what: LocalizedStringKey,
+    private func take(
+        _ next: Stage,
         _ step: @escaping @MainActor (NeighbourhoodOverTLS<Settings.LastAddress>) async -> PairingStep
     ) {
         guard let neighbourhood = Settings.neighbourhood else {
-            problem = "Could not reach the keychain of this device"
-            return
+            return follow(.failed("Could not reach the keychain of this device"))
         }
         problem = nil
-        waitingFor = what
-        Task {
-            let outcome = await step(neighbourhood)
-            waitingFor = nil
-            comparison = nil
-            switch outcome {
-            case .compare(let next): comparison = next
-            case .paired(let computer): paired(computer)
-            case .failed(let reason): problem = reason
-            }
+        stage = next
+        Task { follow(await step(neighbourhood)) }
+    }
+
+    private func follow(_ step: PairingStep) {
+        switch step {
+        case .compare(let comparison): stage = .comparing(comparison)
+        case .paired(let computer): paired(computer)
+        case .failed(let reason):
+            problem = reason
+            stage = .looking
+            AccessibilityNotification.Announcement(reason).post()
         }
     }
 }

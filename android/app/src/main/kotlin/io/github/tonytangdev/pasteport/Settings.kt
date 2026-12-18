@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.core.content.edit
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.KeyPairGenerator
@@ -23,11 +24,11 @@ class Settings(private val context: Context) {
             val identifier = preferences.getString(IDENTIFIER, null) ?: return null
             return PairedComputer(Fingerprint(fingerprint), preferences.getString(NAME, null).orEmpty(), identifier)
         }
-        set(value) = preferences.edit()
-            .putString(FINGERPRINT, value?.fingerprint?.hex)
-            .putString(IDENTIFIER, value?.identifier)
-            .putString(NAME, value?.name)
-            .apply()
+        set(value) = preferences.edit {
+            putString(FINGERPRINT, value?.fingerprint?.hex)
+            putString(IDENTIFIER, value?.identifier)
+            putString(NAME, value?.name)
+        }
 
     /** Where the computer was last on the Wi-Fi. */
     var lastAddress: InetSocketAddress?
@@ -43,10 +44,10 @@ class Settings(private val context: Context) {
         InetSocketAddress(InetAddress.getByName(it), preferences.getInt(port, DEVICE_PORT))
     }
 
-    private fun keep(address: InetSocketAddress?, host: String, port: String) = preferences.edit()
-        .putString(host, address?.address?.hostAddress)
-        .putInt(port, address?.port ?: DEVICE_PORT)
-        .apply()
+    private fun keep(address: InetSocketAddress?, host: String, port: String) = preferences.edit {
+        putString(host, address?.address?.hostAddress)
+        putInt(port, address?.port ?: DEVICE_PORT)
+    }
 
     val encryption: Encryption
         get() = synchronized(KEY) {

@@ -49,6 +49,7 @@ struct SendToComputerTests {
         let delivery = await send("hunter2", [found: impostor])
 
         #expect(delivery.message.hasPrefix("Nothing was sent"))
+        #expect(delivery.whereabouts == .here)
         #expect(await impostor.received.isEmpty)
     }
 
@@ -68,17 +69,17 @@ struct SendToComputerTests {
         let delivery = await send("https://example.com", [.lastSeen: breaking, found: breaking])
 
         #expect(delivery.message.contains("Check on your computer"))
+        #expect(delivery.whereabouts == .unknown)
         #expect(await breaking.received.count == 1)
     }
 
     @Test(arguments: [
-        (403, "Your computer no longer knows this device. Pair with it again"),
-        (500, "Your computer received it but could not use it"),
+        (403, Problem.forgotten), (500, .unusable),
     ])
-    func `a computer that refuses or fails says so`(status: Int, reason: String) async throws {
+    func `a computer that refuses or fails says so`(status: Int, problem: Problem) async throws {
         let standIn = try await StandInComputer(as: macbook, status: status, reply: "no")
 
-        #expect(await send("482913", [found: standIn]) == .failed(reason))
+        #expect(await send("482913", [found: standIn]) == .failed(problem))
     }
 
     @Test func `a computer that is off or out of reach is reported`() async {
@@ -88,12 +89,13 @@ struct SendToComputerTests {
         let delivery = await PasteportCore.send("482913", to: computer, over: network)
 
         #expect(delivery.message.hasPrefix("Could not reach your computer"))
+        #expect(delivery.whereabouts == .here)
     }
 
     @Test func `nothing is sent when there is nothing to send`() async throws {
         let standIn = try await StandInComputer(as: macbook, status: 200, reply: "copied")
 
-        #expect(await send("  \n", [found: standIn]) == .failed("Nothing to send"))
+        #expect(await send("  \n", [found: standIn]) == .failed(.nothingToSend))
         #expect(await standIn.received.isEmpty)
     }
 
@@ -102,7 +104,15 @@ struct SendToComputerTests {
 
         let delivery = await PasteportCore.send("482913", to: nil, over: network)
 
-        #expect(delivery == .failed("Open pasteport and pair it with your computer first"))
+        #expect(delivery == .failed(.notPaired))
+    }
+
+    @Test func `only a problem that pairing solves asks to pair again`() {
+        let solved = [Problem.notPaired, .someoneElse, .forgotten]
+        let others = [Problem.nothingToSend, .outOfReach, .cutOff, .unusable, .locked]
+
+        #expect(solved.allSatisfy { $0.needsPairing && Delivery.failed($0).message.lowercased().contains("pair") })
+        #expect(!others.contains { $0.needsPairing })
     }
 
     @Test func `a page shared with its title is sent as its link`() {
