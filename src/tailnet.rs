@@ -5,7 +5,9 @@ use std::net::{IpAddr, Ipv4Addr};
 /// The address to listen on: this machine's Tailscale address, if it has one.
 ///
 /// Listening nowhere else keeps the agent unreachable from the local network.
-pub fn tailscale_address(machine_addresses: impl IntoIterator<Item = IpAddr>) -> Option<Ipv4Addr> {
+pub(crate) fn tailscale_address(
+    machine_addresses: impl IntoIterator<Item = IpAddr>,
+) -> Option<Ipv4Addr> {
     machine_addresses
         .into_iter()
         .find_map(|address| match address {
@@ -26,7 +28,7 @@ pub(crate) fn addresses_of(
     }
     // A name that resolves outside the tailnet is not the device that was meant.
     let addresses: Vec<IpAddr> = look_up(device)
-        .map_err(|e| format!("could not find the device \"{device}\": {e}"))?
+        .map_err(|e| format!("Could not find the device \"{device}\": {e}"))?
         .into_iter()
         .filter(|ip| matches!(ip, IpAddr::V4(v4) if in_tailscale_range(*v4)))
         .collect();

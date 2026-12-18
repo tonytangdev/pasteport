@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Pasteport</string>
+    <!-- Not the iOS app's: they are two apps to macOS, with their own permissions. -->
+    <key>CFBundleIdentifier</key>
+    <string>io.github.tonytangdev.pasteport.desktop</string>
+    <key>CFBundleExecutable</key>
+    <string>pasteport</string>
+    <key>CFBundleIconFile</key>
+    <string>Pasteport</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <!-- No Dock icon, not even for the moment before the agent asks for none. -->
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>

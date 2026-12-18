@@ -3,7 +3,7 @@
 # Named one by one, because ios/ also holds what Xcode generates.
 SWIFT_SOURCES = App Share Shared PasteportKit/Package.swift PasteportKit/Sources PasteportKit/Tests
 
-.PHONY: check check-rules check-rust check-deps check-android check-ios fix hooks
+.PHONY: check check-rules check-rust check-deps check-android check-ios mac-app fix hooks
 
 check: check-rules check-rust check-deps check-android check-ios
 
@@ -34,6 +34,10 @@ ifeq ($(shell uname),Darwin)
 else
 	@echo "check-ios skipped: it needs a Mac with Xcode"
 endif
+
+# The desktop agent as an app that can live in /Applications.
+mac-app:
+	sh scripts/build-mac-app.sh
 
 # The rules of AGENTS.md that the language linters cannot see:
 # - privacy: only example tailnet addresses and names in a public repository
