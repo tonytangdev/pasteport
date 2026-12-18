@@ -63,10 +63,10 @@ announced by its site only.
 
 ### From Android, with the pasteport app
 
-    cd android && ./gradlew :app:assembleDebug
-
-installs from `android/app/build/outputs/apk/debug/app-debug.apk`. Open pasteport
-once and enter this computer's Tailscale name or address. After that:
+Download `pasteport.apk` from the
+[latest release](https://github.com/tonytangdev/pasteport/releases/latest) on the
+phone and open it; Android asks once to allow installs from the browser. Open
+pasteport once and enter this computer's Tailscale name or address. After that:
 
 - **Share** a link or text from any app and pick pasteport.
 - **Clipboard**: add the "Clipboard to computer" tile to Quick Settings; one
@@ -77,6 +77,13 @@ Either way the phone shows one line saying what the computer did with it.
 The app also listens for the computer (port 7777), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only
 from the computer whose address was entered.
+
+A newer release installs over the older one and keeps the address. A build you
+made yourself is signed with another key, so uninstall it first and enter the
+address again.
+
+To build it instead, run `cd android && ./gradlew :app:assembleDebug`; the app is
+`android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### From Android, without the app (HTTP Shortcuts)
 
@@ -117,6 +124,19 @@ Send the clipboard:
 (`cargo install --locked cargo-deny`), JDK 17 and the Android SDK. Lints are
 strict and warnings are errors on both halves; [AGENTS.md](AGENTS.md) has the
 rules for contributors, human or not.
+
+### Release the Android app
+
+Push a version tag from `main`:
+
+    git tag v0.1.0 && git push origin v0.1.0
+
+The tag becomes the app's version. Once `make check` passes on it and the
+`release` environment is approved, the signed app appears under Releases.
+
+The environment holds the signing key as two secrets: `ANDROID_KEYSTORE_BASE64`
+(a PKCS12 keystore with one key) and `ANDROID_KEYSTORE_PASSWORD`. Every release
+must use the same key, or phones refuse the update.
 
 ## License
 

@@ -2,6 +2,18 @@ plugins {
     id("com.android.application")
 }
 
+// A release build is told its version by the tag it is built from; any other
+// build is nobody's update, so its version does not matter.
+val releaseVersion: String? = providers.gradleProperty("releaseVersion").orNull
+
+// Android installs an update only when this number grows, so it follows the version.
+fun versionCodeOf(version: String): Int {
+    val parts = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})""").matchEntire(version)
+    requireNotNull(parts) { "a release version looks like 1.2.3, with at most 99 in the last two places: $version" }
+    val (major, minor, patch) = parts.destructured
+    return major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
+}
+
 android {
     namespace = "io.github.tonytangdev.pasteport"
     compileSdk = 36
@@ -10,8 +22,8 @@ android {
         applicationId = "io.github.tonytangdev.pasteport"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = releaseVersion?.let(::versionCodeOf) ?: 1
+        versionName = releaseVersion ?: "dev"
     }
 
     // The examples both halves must agree on; the desktop tests read them too.
