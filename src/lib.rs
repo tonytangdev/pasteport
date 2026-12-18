@@ -1,15 +1,25 @@
 //! pasteport: send a link or a piece of text to this computer over the tailnet.
 
+mod devices;
+mod identity;
 mod options;
 mod outgoing;
+mod pairing;
 mod receiving;
+mod receiving_paired;
 mod starting;
 mod tailnet;
+mod wifi;
 
+pub use devices::{Devices, Memory, PairedDevice};
+pub use identity::Fingerprint;
 pub use options::Options;
-pub use outgoing::{Device, send_clipboard_to};
+pub use outgoing::{Courier, Undelivered, send_clipboard_to};
+pub use pairing::{Me, Pairing, Person};
 pub use receiving::serve;
+pub use receiving_paired::serve_devices;
 pub use starting::Ready;
+pub use wifi::{Announcement, admits, announcement, status};
 
 /// What the agent can do to the computer it runs on.
 pub trait Desktop: Send + Sync {
@@ -30,6 +40,7 @@ pub enum Failure {
     ClipboardOutOfReach,
     TextNotCopied,
     ClipboardNotRead,
+    DevicesNotKept,
 }
 
 /// The only place the library prints, so that what was sent has one door it
@@ -44,6 +55,7 @@ pub(crate) fn log_problem(failure: Failure) {
         Failure::ClipboardOutOfReach => "could not reach the clipboard",
         Failure::TextNotCopied => "could not copy",
         Failure::ClipboardNotRead => "could not read the clipboard",
+        Failure::DevicesNotKept => "could not save the paired devices",
     };
     eprintln!("pasteport: {reason}");
 }

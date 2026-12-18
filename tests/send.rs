@@ -11,6 +11,10 @@ use std::time::Duration;
 use axum::serve::Listener;
 use tokio::net::{TcpListener, TcpStream};
 
+#[expect(
+    dead_code,
+    reason = "shared with the other tests, which use the rest of it"
+)]
 mod common;
 use common::{Call, FakeDesktop};
 

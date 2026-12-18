@@ -16,7 +16,7 @@ use url::Url;
 use crate::{Desktop, log_problem};
 
 /// The phone stops at the same size: see `protocol/sends.txt`.
-const LARGEST_MESSAGE_BYTES: usize = 1024 * 1024;
+pub(crate) const LARGEST_MESSAGE_BYTES: usize = 1024 * 1024;
 
 #[derive(Clone)]
 struct Agent {
@@ -48,7 +48,7 @@ pub async fn serve(
     .await
 }
 
-type Reply = (StatusCode, &'static str);
+pub(crate) type Reply = (StatusCode, &'static str);
 
 async fn send(
     State(agent): State<Agent>,
@@ -57,11 +57,18 @@ async fn send(
     body: String,
 ) -> Reply {
     if !agent.allowed_senders.contains(&sender.ip()) {
-        return (
-            StatusCode::FORBIDDEN,
-            "this device is not allowed to send here",
-        );
+        return NOT_ALLOWED;
     }
+    receive(agent.desktop.as_ref(), &headers, &body)
+}
+
+pub(crate) const NOT_ALLOWED: Reply = (
+    StatusCode::FORBIDDEN,
+    "this device is not allowed to send here",
+);
+
+/// What a send from an allowed device does.
+pub(crate) fn receive(desktop: &dyn Desktop, headers: &HeaderMap, body: &str) -> Reply {
     // Browsers name the page a cross-site request comes from; apps and scripts
     // do not. Without this, any page open on an allowed device could send.
     if headers.contains_key(ORIGIN) {
@@ -80,21 +87,21 @@ async fn send(
             // Only the site is announced: the rest of a link can carry a token.
             let site = link.host_str().unwrap_or("a link");
             (
-                agent.desktop.open_url(link.as_str()),
+                desktop.open_url(link.as_str()),
                 "opened",
                 format!("Opened {site}"),
             )
         }
         // The text itself is never announced: it is often a password or a code.
         None => (
-            agent.desktop.copy_text(content),
+            desktop.copy_text(content),
             "copied",
             "Copied to clipboard".to_owned(),
         ),
     };
     match outcome {
         Ok(()) => {
-            agent.desktop.notify(&announcement);
+            desktop.notify(&announcement);
             (StatusCode::OK, reply)
         }
         Err(failure) => {

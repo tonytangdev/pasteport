@@ -1,6 +1,7 @@
 # Pairing and talking, agreed between the computer and the phone
 
-Every device makes one key and one self-signed certificate, once. The SHA-256
+Every device makes one P-256 key and one self-signed X.509 version 3
+certificate, once. The SHA-256
 of the certificate (its DER bytes) is the device's **fingerprint**, and the
 fingerprint is the device: names, addresses and expiry dates prove nothing.
 
@@ -19,8 +20,9 @@ whose key the other proves to hold, then compares the fingerprint:
 ## Pairing
 
 Only while "Add a device" is open on the computer, for one phone at a time.
-Both fingerprints come from the TLS connection, never from a message. All
-three requests use one connection; losing it ends the attempt.
+Both fingerprints come from the TLS connection, never from a message, and
+the attempt belongs to them: each request comes from the same phone and
+reaches the same computer, or the attempt is over.
 
 ```text
 phone                                          computer
@@ -30,10 +32,21 @@ phone                                          computer
                       Nc                  <-
   checks Nc against the commitment
         both show the code; each person confirms on their own screen
-  POST /pair/confirm                      ->   answers once its person confirms
-                      "paired"            <-   remembers the phone
+  POST /pair/confirm, every second        ->   202 until its person answers
+                      200, its identifier <-   remembers the phone
   remembers the computer
 ```
+
+Every body is lines of plain text, and a reader ignores lines it does not know:
+
+| Request | Body | Reply |
+|---|---|---|
+| `/pair` | the phone's name; its Wi-Fi identifier, empty if it cannot receive | the commitment; the computer's name |
+| `/pair/reveal` | Np | Nc |
+| `/pair/confirm` | empty | the computer's Wi-Fi identifier |
+
+`403` means that pairing is closed or was refused, `409` that another phone is
+busy pairing.
 
     commitment = SHA-256("pasteport commitment 1" ‖ computer ‖ phone ‖ Nc)
     code       = SHA-256("pasteport code 1" ‖ computer ‖ phone ‖ Nc ‖ Np)
