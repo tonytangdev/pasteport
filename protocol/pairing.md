@@ -17,9 +17,33 @@ whose key the other proves to hold, then compares the fingerprint:
 
 `POST /send` and its replies stay as `README.md` has them.
 
+## Away from the Wi-Fi
+
+Tailscale is optional. A device that has it tells the devices it is paired with
+its address there, in one header:
+
+    Pasteport-Tailscale: 100.64.0.10
+
+- It goes with every `/send` and `/pair/confirm`, and with every `200` reply to
+  them, so devices paired before this existed learn it from their next send.
+  A device without Tailscale, or one that cannot receive, leaves it out.
+- Only a paired device is believed, and only about itself. A reader ignores an
+  address outside 100.64.0.0/10, and keeps the last one when there is none.
+- An address is only a place to try: the fingerprint is compared there as
+  anywhere else. The port is always 7778.
+
+The sender tries the Wi-Fi first, then the Tailscale address. It goes on to the
+next only while no content has left: after that the content may have arrived, and
+it is never sent again. Someone else answering in one place does not rule out the
+next, and is still sent nothing.
+
 ## Pairing
 
 Only while "Add a device" is open on the computer, for one phone at a time.
+The phone finds the computer on the Wi-Fi, or, where the Wi-Fi hides devices from
+each other, at the Tailscale name or address its person types. The rest is the
+same either way, code included.
+
 Both fingerprints come from the TLS connection, never from a message, and
 the attempt belongs to them: each request comes from the same phone and
 reaches the same computer, or the attempt is over.
