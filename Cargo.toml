@@ -36,7 +36,6 @@ notify-rust = "4.19.0"
 # or a missing reason is itself an error. See AGENTS.md.
 [lints.rust]
 unsafe_code = "forbid"
-missing_docs = "warn"
 missing_debug_implementations = "warn"
 unreachable_pub = "warn"
 unused_qualifications = "warn"
@@ -57,6 +56,9 @@ bare_urls = "warn"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+# Off, like `missing_docs`: a comment is written when it says why, never
+# because a lint demands one. Forced docs end up restating the name.
+missing_errors_doc = "allow"
 cargo = { level = "warn", priority = -1 }
 # Transitive duplicates are not ours to fix; cargo-deny reports them instead.
 multiple_crate_versions = "allow"

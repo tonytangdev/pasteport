@@ -17,7 +17,6 @@ import kotlin.concurrent.thread
 
 /** What the listener can do to the phone it runs on. */
 interface Phone {
-    /** Puts text on the clipboard, replacing what was there. */
     fun copy(text: String)
 
     /** Offers a link to open, without opening it: the phone may be in a pocket. */

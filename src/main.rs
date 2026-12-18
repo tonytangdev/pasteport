@@ -1,5 +1,3 @@
-//! The desktop agent: the real computer behind the library's [`Desktop`], its
-//! command-line options, the global hotkey and the event loop.
 #![expect(
     clippy::print_stdout,
     clippy::print_stderr,

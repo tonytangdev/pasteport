@@ -6,13 +6,11 @@ import java.net.URI
 
 /** What became of something sent to the computer. */
 sealed interface Delivery {
-    /** The computer opened it as a link. */
     data object Opened : Delivery
 
-    /** The computer put it on its clipboard. */
     data object Copied : Delivery
 
-    /** It did not arrive, or the computer could not use it; [reason] says which, for the sender. */
+    /** [reason] is shown to the sender as it is. */
     data class Failed(val reason: String) : Delivery
 
     /** One line to show the person who sent it. */

@@ -10,7 +10,6 @@ use crate::{Desktop, log_problem};
 pub struct Device {
     /// What the person calls it, for messages.
     pub name: String,
-    /// Where it listens for sends.
     pub address: SocketAddr,
 }
 

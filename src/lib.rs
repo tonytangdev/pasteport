@@ -16,28 +16,10 @@ pub use outgoing::{Device, send_clipboard_to};
 
 /// What the agent can do to the computer it runs on.
 pub trait Desktop: Send + Sync {
-    /// Opens a web link in the default browser.
-    ///
-    /// # Errors
-    ///
-    /// The reason the link could not be opened, for the log.
     fn open_url(&self, url: &str) -> Result<(), String>;
-
-    /// Puts text on the clipboard, replacing what was there.
-    ///
-    /// # Errors
-    ///
-    /// The reason the text could not be copied, for the log.
     fn copy_text(&self, text: &str) -> Result<(), String>;
-
     /// The text on the clipboard; empty when it holds none.
-    ///
-    /// # Errors
-    ///
-    /// The reason the clipboard could not be read, for the log.
     fn read_text(&self) -> Result<String, String>;
-
-    /// Tells the person at this computer what just happened, in one line.
     fn notify(&self, message: &str);
 }
 

@@ -17,10 +17,17 @@ reason attached: `#[expect(lint, reason = "...")]` in Rust, `@Suppress` plus a
 comment on the line above in Kotlin. Say in your summary which you added and
 why.
 
-`make check-rules` holds the rest of this file to account where a script can:
-`scripts/check-privacy.sh`, `scripts/check-architecture.sh` and
-`scripts/check-suppressions.sh`. Their messages say what to do. What follows is
-the judgement they cannot make.
+`make check-rules` holds the rest of this file to account where a script can
+(`scripts/check-*`). Their messages say what to do. What follows is the
+judgement they cannot make.
+
+## Code
+
+- A file stays under 300 lines. One that grows past it is doing two jobs:
+  split it by responsibility.
+- A comment says **why**: a constraint, a risk, a reason the obvious way is
+  wrong. Names say what. Doc comments are optional for the same reason, and a
+  comment that the code already says is deleted.
 
 ## Privacy
 
@@ -71,10 +78,17 @@ Tests go through the two agreed seams, with real sockets on localhost:
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
   `SendToComputerTest.kt`).
 
-A test states what a person or a device observes, in a name that reads as a
-sentence, and uses stand-ins, not a mocking library. Behaviour that the seams
-cannot reach is a sign that a decision sits in an adapter: move it into the
-core, then test it there.
+Every test is **behavioural**: it states what a person or a device observes,
+in a name that reads as a sentence, and uses stand-ins, not a mocking library.
+It keeps passing through any refactor that leaves behaviour alone.
+
+Write a test when it can fail for a reason someone would care about. Leave out
+the rest: a test of a private helper, of a constant or a message repeated word
+for word, of the language or a library, or a second test of a behaviour another
+one already pins.
+
+Behaviour that the seams cannot reach is a sign that a decision sits in an
+adapter: move it into the core, then test it there.
 
 ## Safety on the owner's machine
 

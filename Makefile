@@ -25,10 +25,16 @@ check-android:
 # - privacy: only example tailnet addresses and names in a public repository
 # - architecture: the hexagonal rule and the test seams
 # - suppressions: no check switched off without a written reason
+# - size: no file longer than 300 lines
+# - comments: none that only repeats the code under it
+# - tests: behavioural and maintainable, as far as a script can tell
 check-rules:
 	sh scripts/check-privacy.sh
 	sh scripts/check-architecture.sh
 	sh scripts/check-suppressions.sh
+	sh scripts/check-size.sh
+	python3 scripts/check-comments.py
+	sh scripts/check-tests.sh
 
 # Applies the formatting that the checks demand.
 fix:

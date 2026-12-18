@@ -132,9 +132,7 @@ class ReceiveService :
             .notify(arrivalIds.getAndIncrement(), notice.setSmallIcon(R.drawable.ic_send).build())
     }
 
-    /** How the rest of the app starts the listener. */
     companion object {
-        /** The port every pasteport device listens on. */
         const val PORT = 7777
         private const val LISTENING_CHANNEL = "listening"
         private const val ARRIVALS_CHANNEL = "arrivals"
@@ -143,7 +141,7 @@ class ReceiveService :
         private const val COPIED_NOTICE_MILLIS = 4000L
         private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
-        /** Starts listening, if not already. Safe to call again. */
+        /** Safe to call when already listening. */
         fun start(context: Context) {
             context.startForegroundService(Intent(context, ReceiveService::class.java))
         }

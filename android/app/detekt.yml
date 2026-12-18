@@ -2,14 +2,8 @@
 # A rule is switched off here only with the reason written next to it; a
 # single exception in code is `@Suppress("Rule")` with a comment saying why.
 
-comments:
-  # Public names carry a doc comment, as `missing_docs` demands on the Rust side.
-  UndocumentedPublicClass:
-    active: true
-  UndocumentedPublicFunction:
-    active: true
-  UndocumentedPublicProperty:
-    active: true
+# The Undocumented* rules stay off (their default): a comment is written when
+# it says why, never because a rule demands one.
 
 exceptions:
   NotImplementedDeclaration:
