@@ -6,7 +6,7 @@ import Synchronization
 
 /// One request on a connection of its own.
 final class TLSRequest: Sendable {
-    private static let patienceSeconds = 4.0
+    private static let patienceForReply = 4.0
     private static let longestReply = 8192
 
     private struct Progress {
@@ -15,13 +15,16 @@ final class TLSRequest: Sendable {
     }
 
     private let connection: NWConnection
+    private let patience: Double
     private let verdict = Verdict()
     private let progress = Mutex(Progress())
     private let queue = DispatchQueue(label: "pasteport.request")
 
     var address: NWEndpoint? { connection.currentPath?.remoteEndpoint }
 
-    init(to endpoint: NWEndpoint, as me: sec_identity_t, expecting expected: Fingerprint?) {
+    /// `patience` is the seconds the other side has to prove who it is.
+    init(to endpoint: NWEndpoint, as me: sec_identity_t, expecting expected: Fingerprint?, patience: Double) {
+        self.patience = patience
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
         sec_protocol_options_set_min_tls_protocol_version(options, .TLSv13)
@@ -52,17 +55,20 @@ final class TLSRequest: Sendable {
                 }
             }
             connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + Self.patienceSeconds) { [self] in finish(nil) }
+            queue.asyncAfter(deadline: .now() + patience) { [self] in
+                if !progress.withLock({ $0.sent }) { finish(nil) }
+            }
         }
         let answer = try result.get()
         guard let peer = verdict.peer else { throw .cutOff }
-        return Reply(status: answer.status, body: answer.body, from: peer)
+        return Reply(status: answer.status, body: answer.body, from: peer, tailscale: answer.tailscale)
     }
 
     private func send(_ request: Data) {
         progress.withLock { $0.sent = true }
         connection.send(content: request, completion: .idempotent)
         receive(after: Data())
+        queue.asyncAfter(deadline: .now() + Self.patienceForReply) { [self] in finish(nil) }
     }
 
     private func receive(after received: Data) {
@@ -100,17 +106,21 @@ final class TLSRequest: Sendable {
 private struct Answer {
     let status: Int
     let body: String
+    let tailscale: String?
 
     init?(_ data: Data) {
         guard let end = data.firstRange(of: Data("\r\n\r\n".utf8)) else { return nil }
         let lines = String(decoding: data[..<end.lowerBound], as: UTF8.self).components(separatedBy: "\r\n")
-        let name = "content-length:"
-        let header = lines.first { $0.lowercased().hasPrefix(name) } ?? name
-        let length = Int(header.dropFirst(name.count).trimmingCharacters(in: .whitespaces)) ?? 0
+        func header(_ name: String) -> String? {
+            lines.first { $0.lowercased().hasPrefix(name.lowercased() + ":") }
+                .map { $0.dropFirst(name.count + 1).trimmingCharacters(in: .whitespaces) }
+        }
+        let length = header("Content-Length").flatMap { Int($0) } ?? 0
         let body = data[end.upperBound...]
         let status = lines[0].split(separator: " ").dropFirst().first.flatMap { Int($0) }
         guard let status, body.count >= length else { return nil }
         self.status = status
+        tailscale = header(tailscaleHeader)
         self.body = String(decoding: body, as: UTF8.self)
     }
 }
