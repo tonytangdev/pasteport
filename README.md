@@ -61,7 +61,7 @@ announced by its site only.
   entered by name is only ever recognised by its tailnet addresses.
 - IPv4 only: send to the computer's 100.x address or a name that resolves to it.
 
-### From Android, with the pasteport app
+### From Android
 
 Download `pasteport.apk` from the
 [latest release](https://github.com/tonytangdev/pasteport/releases/latest) on the
@@ -84,35 +84,6 @@ address again.
 
 To build it instead, run `cd android && ./gradlew :app:assembleDebug`; the app is
 `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-### From Android, without the app (HTTP Shortcuts)
-
-Option names are from the app's documentation (http-shortcuts.rmy.ch).
-
-The quick way: `android/http-shortcuts-pasteport.json` holds both shortcuts below,
-ready to import (main menu → "Import / Export" → import from file or URL).
-Change the address in it if this computer's Tailscale address differs.
-
-By hand, to share a link or text:
-
-1. Main menu → "Global Variables" → add a **Static Variable** named `shared`.
-   In its advanced settings tick "Allow Receiving Value from Share Dialog"
-   (the app's FAQ calls it "Allow 'Share...'") and choose "text".
-2. Create a regular HTTP shortcut: method `POST`, URL
-   `http://<this-computer>:7777/send`. "Import from cURL" accepts a pasted
-   command as a starting point.
-3. Request body: custom text, content type `text/plain`. Use the `{ }` button
-   to insert `shared` as the whole body.
-4. Share from any app and pick the shortcut.
-
-Send the clipboard:
-
-1. Add a variable of type **Clipboard Content** and a second shortcut whose
-   body is that variable.
-2. In that shortcut's "Trigger & Execution Settings" tick "Allow triggering
-   via Quick Settings Tile", then add the "Trigger shortcut" tile to Quick
-   Settings. Android 10+ gives an empty clipboard to shortcuts that run in the
-   background.
 
 ## Develop
 
