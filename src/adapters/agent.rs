@@ -3,7 +3,7 @@
 use std::io;
 use std::sync::Arc;
 
-use pasteport::{Devices, Fingerprint, Me, Options, Pairing, Ready};
+use phonepaste::{Devices, Fingerprint, Me, Options, Pairing, Ready};
 
 use super::bonjour::{self, Nearby};
 use super::courier::ToDevices;
@@ -43,7 +43,7 @@ impl Agent {
     pub(crate) fn appear_on_the_wifi(&self) {
         let (devices, pairing) = (Arc::clone(&self.devices), self.pairing.clone());
         bonjour::keep_up(self.nearby.clone(), move || {
-            pasteport::announcement(&devices, &pairing)
+            phonepaste::announcement(&devices, &pairing)
         });
     }
 
@@ -55,11 +55,11 @@ impl Agent {
             let encryption = encryption.map_err(|e| format!("could not set encryption up: {e}"))?;
             let gate = (Arc::clone(&devices), pairing.clone());
             let doorway = Doorway::open(pairing.me().fingerprint, encryption, move |address| {
-                pasteport::admits(&gate.0, &gate.1, address)
+                phonepaste::admits(&gate.0, &gate.1, address)
             })
             .await
             .map_err(|e| format!("could not listen for devices: {e}"))?;
-            pasteport::serve_devices(doorway, Arc::new(ThisComputer), devices, pairing)
+            phonepaste::serve_devices(doorway, Arc::new(ThisComputer), devices, pairing)
                 .await
                 .map_err(|e| format!("the server stopped: {e}"))
         }
@@ -76,7 +76,7 @@ impl Agent {
         // Sending waits on the network; the event loop must not.
         let devices = Arc::clone(&self.devices);
         std::thread::spawn(move || {
-            pasteport::send_clipboard_to(&ThisComputer, &courier, &devices, &device);
+            phonepaste::send_clipboard_to(&ThisComputer, &courier, &devices, &device);
         });
     }
 }

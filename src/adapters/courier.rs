@@ -5,7 +5,7 @@ use std::net::{SocketAddr, TcpStream};
 use std::sync::Arc;
 use std::time::Duration;
 
-use pasteport::{Courier, Parcel, Receipt, Route, TAILSCALE_HEADER, Undelivered};
+use phonepaste::{Courier, Parcel, Receipt, Route, TAILSCALE_HEADER, Undelivered};
 use rustls::pki_types::ServerName;
 use rustls::{CertificateError, ClientConnection, StreamOwned};
 
@@ -80,7 +80,7 @@ fn post(mut to: Connection, parcel: &Parcel<'_>) -> io::Result<Receipt> {
     });
     write!(
         to,
-        "POST /send HTTP/1.1\r\nHost: pasteport\r\nContent-Type: text/plain; charset=utf-8\r\n\
+        "POST /send HTTP/1.1\r\nHost: phonepaste\r\nContent-Type: text/plain; charset=utf-8\r\n\
          {my_address}Content-Length: {}\r\nConnection: close\r\n\r\n{content}",
         content.len()
     )?;

@@ -16,11 +16,11 @@ fun versionCodeOf(version: String): Int {
 }
 
 android {
-    namespace = "io.github.tonytangdev.pasteport"
+    namespace = "io.github.tonytangdev.phonepaste"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.tonytangdev.pasteport"
+        applicationId = "io.github.tonytangdev.phonepaste"
         minSdk = 29
         targetSdk = 36
         versionCode = releaseVersion?.let(::versionCodeOf) ?: 1

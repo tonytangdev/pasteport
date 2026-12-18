@@ -13,7 +13,7 @@ mod common;
 use common::computer::Computer;
 use common::{Call, device};
 
-use pasteport::Fingerprint;
+use phonepaste::Fingerprint;
 
 const NP: &str = "abababababababababababababababababababababababababababababababab";
 

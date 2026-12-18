@@ -1,7 +1,7 @@
 //! What the person asked for on the command line.
 
 const DEFAULT_PORT: u16 = 7777;
-const USAGE: &str = "usage: pasteport [--allow <device>] [--allow ...] [--port 7777]
+const USAGE: &str = "usage: phonepaste [--allow <device>] [--allow ...] [--port 7777]
   --allow  a tailnet device (name or address) that may send without pairing,
            such as a script";
 

@@ -220,7 +220,7 @@ impl State {
 
 fn commitment(computer: &Fingerprint, phone: &Fingerprint, secret: &[u8; 32]) -> [u8; 32] {
     Sha256::new()
-        .chain_update(b"pasteport commitment 1")
+        .chain_update(b"phonepaste commitment 1")
         .chain_update(computer.bytes())
         .chain_update(phone.bytes())
         .chain_update(secret)
@@ -230,7 +230,7 @@ fn commitment(computer: &Fingerprint, phone: &Fingerprint, secret: &[u8; 32]) ->
 
 fn code(computer: &Fingerprint, phone: &Fingerprint, ours: &[u8; 32], theirs: &[u8; 32]) -> String {
     let hash = Sha256::new()
-        .chain_update(b"pasteport code 1")
+        .chain_update(b"phonepaste code 1")
         .chain_update(computer.bytes())
         .chain_update(phone.bytes())
         .chain_update(ours)

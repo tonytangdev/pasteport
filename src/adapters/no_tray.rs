@@ -24,7 +24,7 @@ impl Tray {
     pub(crate) fn show(&mut self, view: View) {
         let status = view.about_scripts.unwrap_or(view.status);
         if status != self.said {
-            eprintln!("pasteport: {status}");
+            eprintln!("phonepaste: {status}");
             self.said = status;
         }
     }

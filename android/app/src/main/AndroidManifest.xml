@@ -14,7 +14,7 @@
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Pasteport">
+        android:theme="@style/Theme.PhonePaste">
 
         <!-- Pairs the phone and sends the clipboard. Turning it must not end a pairing halfway. -->
         <activity
@@ -36,7 +36,7 @@
             android:label="@string/send_to_computer"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Pasteport.Card">
+            android:theme="@style/Theme.PhonePaste.Card">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -47,7 +47,7 @@
         <service
             android:name=".ClipboardTileService"
             android:exported="true"
-            android:icon="@drawable/ic_pasteport"
+            android:icon="@drawable/ic_phonepaste"
             android:label="@string/clipboard_to_computer"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

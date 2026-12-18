@@ -1,7 +1,7 @@
 //! Asking the person at this computer.
 
 use aws_lc_rs::rand::{SecureRandom, SystemRandom};
-use pasteport::Person;
+use phonepaste::Person;
 
 pub(crate) struct AtThisComputer;
 
@@ -33,7 +33,7 @@ fn ask(question: &str) -> bool {
         .args(["-e", "activate"])
         .args([
             "-e",
-            "display dialog (item 1 of argv) with title \"Pasteport\" \
+            "display dialog (item 1 of argv) with title \"PhonePaste\" \
              buttons {\"Cancel\", (item 2 of argv)} cancel button 1 giving up after 120",
         ])
         .args(["-e", "end run", "--", question, YES])
@@ -46,7 +46,7 @@ fn ask(question: &str) -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn ask(_question: &str) -> bool {
-    eprintln!("pasteport: pairing is only possible on a Mac so far");
+    eprintln!("phonepaste: pairing is only possible on a Mac so far");
     false
 }
 

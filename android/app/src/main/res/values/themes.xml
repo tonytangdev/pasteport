@@ -1,12 +1,12 @@
 <resources>
-    <style name="Theme.Pasteport" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <style name="Theme.PhonePaste" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <!-- What shows before the first picture is drawn. -->
         <item name="android:windowBackground">@color/ground</item>
     </style>
 
-    <style name="Theme.Pasteport.Card">
+    <style name="Theme.PhonePaste.Card">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Toast</item>

@@ -20,7 +20,7 @@ yanked = "deny"
 ignore = []
 
 [licenses]
-# Permissive licences only: pasteport is MIT and ships as one binary, so a
+# Permissive licences only: PhonePaste is MIT and ships as one binary, so a
 # copyleft dependency would change what the whole thing is licensed under.
 allow = [
     "MIT",

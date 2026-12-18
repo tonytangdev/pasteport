@@ -8,7 +8,7 @@
 use std::io;
 use std::net::IpAddr;
 
-use pasteport::{Options, Ready};
+use phonepaste::{Options, Ready};
 
 const ON_THE_TAILNET: &[&str] = &["127.0.0.1", "192.168.1.42", "fe80::1", "100.64.0.10"];
 

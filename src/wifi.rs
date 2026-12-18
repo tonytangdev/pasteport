@@ -56,7 +56,7 @@ pub fn status(
         let or_type = tailscale_address(my_addresses)
             .map(|address| format!(", or type {address} there"))
             .unwrap_or_default();
-        return format!("Open Pasteport on your other device, on the same Wi-Fi{or_type}");
+        return format!("Open PhonePaste on your other device, on the same Wi-Fi{or_type}");
     }
     if devices.all().is_empty() {
         "Not paired with any device yet"

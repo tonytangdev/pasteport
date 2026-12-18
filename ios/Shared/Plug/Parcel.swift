@@ -1,4 +1,4 @@
-import PasteportCore
+import PhonePasteCore
 import SwiftUI
 
 /// Where the sheet of paper is that stands for what was sent. It never shows it.

@@ -1,4 +1,4 @@
-//! pasteport: send a link or a piece of text to this computer from a paired device.
+//! `PhonePaste`: send a link or a piece of text to this computer from a paired device.
 
 mod devices;
 mod identity;
@@ -62,5 +62,5 @@ pub(crate) fn log_problem(failure: Failure) {
         Failure::ClipboardNotRead => "could not read the clipboard",
         Failure::DevicesNotKept => "could not save the paired devices",
     };
-    eprintln!("pasteport: {reason}");
+    eprintln!("phonepaste: {reason}");
 }

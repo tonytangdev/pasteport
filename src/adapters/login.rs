@@ -6,7 +6,7 @@ use std::{env, fs, io};
 
 pub(crate) const IS_POSSIBLE: bool = cfg!(target_os = "macos");
 
-const LABEL: &str = "io.github.tonytangdev.pasteport.desktop";
+const LABEL: &str = "io.github.tonytangdev.phonepaste.desktop";
 
 pub(crate) fn is_on() -> bool {
     IS_POSSIBLE && description().is_ok_and(|file| file.exists())

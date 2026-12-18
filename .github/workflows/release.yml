@@ -58,10 +58,10 @@ jobs:
           printf %s "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
-            --out pasteport.apk app-release-unsigned.apk
-          "$apksigner" verify --print-certs pasteport.apk
+            --out phonepaste.apk app-release-unsigned.apk
+          "$apksigner" verify --print-certs phonepaste.apk
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" pasteport.apk --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" phonepaste.apk --verify-tag --generate-notes

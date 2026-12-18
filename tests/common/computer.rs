@@ -7,7 +7,7 @@ use std::time::Duration;
 use axum::serve::Listener;
 use tokio::net::{TcpListener, TcpStream};
 
-use pasteport::{Devices, Fingerprint, Me, Memory, Pairing, Person, TAILSCALE_HEADER};
+use phonepaste::{Devices, Fingerprint, Me, Memory, Pairing, Person, TAILSCALE_HEADER};
 
 use super::FakeDesktop;
 
@@ -124,7 +124,7 @@ impl Computer {
     ) -> (u16, String, Option<String>) {
         let socket = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address: SocketAddr = socket.local_addr().unwrap();
-        tokio::spawn(pasteport::serve_devices(
+        tokio::spawn(phonepaste::serve_devices(
             ListenerCalledBy { phone, socket },
             Arc::<FakeDesktop>::clone(&self.desktop),
             Arc::clone(&self.devices),

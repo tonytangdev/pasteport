@@ -49,7 +49,7 @@ async fn agent_called_by(sender: &str, desktop: &Arc<FakeDesktop>) -> SocketAddr
         sender: SocketAddr::new(sender.parse().unwrap(), 50000),
         socket,
     };
-    tokio::spawn(pasteport::serve(
+    tokio::spawn(phonepaste::serve(
         listener,
         desktop,
         [PHONE.parse().unwrap()],

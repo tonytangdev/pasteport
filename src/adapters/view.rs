@@ -1,6 +1,6 @@
 //! What the menu shows, and what can be picked in it.
 
-use pasteport::{Fingerprint, PairedDevice};
+use phonepaste::{Fingerprint, PairedDevice};
 
 #[derive(PartialEq, Eq)]
 pub(crate) struct View {

@@ -13,7 +13,7 @@ mod common;
 use common::computer::Computer;
 use common::device;
 
-use pasteport::Fingerprint;
+use phonepaste::Fingerprint;
 
 const AWAY: &str = "100.64.0.20";
 

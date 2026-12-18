@@ -6,7 +6,7 @@
     <string>Finds your computer on this Wi-Fi and sends to it.</string>
     <key>NSBonjourServices</key>
     <array>
-        <string>_pasteport._tcp</string>
+        <string>_phonepaste._tcp</string>
     </array>
     <!-- Only the system's own TLS, so App Store Connect need not ask about export rules. -->
     <key>ITSAppUsesNonExemptEncryption</key>

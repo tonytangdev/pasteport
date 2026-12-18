@@ -5,7 +5,7 @@ pub(crate) mod computer;
 use std::net::IpAddr;
 use std::sync::Mutex;
 
-use pasteport::{Desktop, Failure, Fingerprint, PairedDevice};
+use phonepaste::{Desktop, Failure, Fingerprint, PairedDevice};
 
 #[derive(Debug, PartialEq, Clone)]
 pub(crate) enum Call {
