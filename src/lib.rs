@@ -23,6 +23,16 @@ pub trait Desktop: Send + Sync {
     fn notify(&self, message: &str);
 }
 
+/// Writes a problem to the agent's log. The only place the library prints, so
+/// that what was sent (often a password) has one door it must never go through.
+#[expect(
+    clippy::print_stderr,
+    reason = "standard error is the agent's log until it has a real one"
+)]
+pub(crate) fn log_problem(reason: &str) {
+    eprintln!("pasteport: {reason}");
+}
+
 #[derive(Clone)]
 struct Agent {
     desktop: Arc<dyn Desktop>,
@@ -88,7 +98,7 @@ async fn send(
             (StatusCode::OK, reply)
         }
         Err(reason) => {
-            eprintln!("pasteport: {reason}");
+            log_problem(&reason);
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "the computer could not do that",
@@ -126,6 +136,7 @@ pub fn tailscale_address(machine_addresses: impl IntoIterator<Item = IpAddr>) ->
 ///
 /// That range is shared with some carrier networks, so this is necessary, not
 /// sufficient: it does not prove the address belongs to the tailnet.
+#[must_use]
 pub fn in_tailscale_range(address: Ipv4Addr) -> bool {
     let [first, second, ..] = address.octets();
     first == 100 && second & 0b1100_0000 == 64

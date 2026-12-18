@@ -57,9 +57,8 @@ class SendActivity : Activity() {
     companion object {
         const val ACTION_SEND_CLIPBOARD = "io.github.tonytangdev.pasteport.action.SEND_CLIPBOARD"
 
-        fun clipboardIntent(context: Context): Intent =
-            Intent(context, SendActivity::class.java)
-                .setAction(ACTION_SEND_CLIPBOARD)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun clipboardIntent(context: Context): Intent = Intent(context, SendActivity::class.java)
+            .setAction(ACTION_SEND_CLIPBOARD)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

@@ -2,4 +2,18 @@
     <string name="app_name">Pasteport</string>
     <string name="send_to_computer">Send to computer</string>
     <string name="clipboard_to_computer">Clipboard to computer</string>
+
+    <!-- The settings screen. -->
+    <string name="settings_explanation">Your computer’s Tailscale name or address. pasteport must be running there.</string>
+    <string name="settings_address_hint">100.x.y.z or computer-name</string>
+    <string name="settings_save_and_test">Save and send a test</string>
+    <string name="settings_sending">Sending…</string>
+    <string name="settings_usage">Then share a link or text from any app and pick pasteport, or add the “Clipboard to computer” tile to Quick Settings. What your computer sends back arrives here: text on the clipboard, links as a notification.</string>
+
+    <!-- Notifications. -->
+    <string name="channel_listening">Listening</string>
+    <string name="listening_for_your_computer">Listening for your computer</string>
+    <string name="from_your_computer">From your computer</string>
+    <string name="copied_from_your_computer">Copied from your computer</string>
+    <string name="link_from_your_computer">Link from your computer</string>
 </resources>

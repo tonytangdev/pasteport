@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -21,33 +22,23 @@ class SettingsActivity : Activity() {
         val settings = Settings(this)
 
         // Receiving from the computer shows notifications, and needs the listener running.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        }
+        askToShowNotifications()
         ReceiveService.start(this)
 
-        val explanation = TextView(this).apply {
-            text = "Your computer's Tailscale name or address. pasteport must be running there."
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        }
         val address = EditText(this).apply {
-            hint = "100.x.y.z or computer-name"
+            setHint(R.string.settings_address_hint)
             setText(settings.computerAddress)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_DONE
             setSingleLine()
         }
-        val result = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        }
+        val result = paragraph(BODY_TEXT_SP)
         val save = Button(this).apply {
-            text = "Save and send a test"
+            setText(R.string.settings_save_and_test)
             setOnClickListener {
                 settings.computerAddress = address.text.toString()
                 isEnabled = false
-                result.text = "Sending…"
+                result.setText(R.string.settings_sending)
                 thread {
                     val delivery = sendToComputer(settings.computerAddress, "Hello from pasteport")
                     runOnUiThread {
@@ -57,32 +48,51 @@ class SettingsActivity : Activity() {
                 }
             }
         }
-        val usage = TextView(this).apply {
-            text = "Then share a link or text from any app and pick pasteport, " +
-                "or add the “Clipboard to computer” tile to Quick Settings. " +
-                "What your computer sends back arrives here: text on the clipboard, links as a notification."
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        }
+        val explanation = paragraph(BODY_TEXT_SP).apply { setText(R.string.settings_explanation) }
+        val usage = paragraph(SMALL_TEXT_SP).apply { setText(R.string.settings_usage) }
 
-        val gap = dp(16)
+        setContentView(column(explanation, address, save, result, usage))
+    }
+
+    private fun askToShowNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
+    }
+
+    private fun paragraph(sizeSp: Float): TextView = TextView(this).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+    }
+
+    private fun column(vararg views: View): LinearLayout {
+        val edge = dp(EDGE_DP)
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // Keeps the content clear of the status and navigation bars.
             fitsSystemWindows = true
-            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setPadding(edge, edge, edge, edge)
         }
-        for (view in listOf(explanation, address, save, result, usage)) {
+        for (view in views) {
             column.addView(
                 view,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { bottomMargin = gap },
+                ).apply { bottomMargin = dp(GAP_DP) },
             )
         }
-        setContentView(column)
+        return column
     }
 
     private fun dp(value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
+
+    private companion object {
+        const val BODY_TEXT_SP = 16f
+        const val SMALL_TEXT_SP = 14f
+        const val EDGE_DP = 24
+        const val GAP_DP = 16
+    }
 }

@@ -1,4 +1,8 @@
 //! Sending this computer's clipboard to another device, with a stand-in device on the other end.
+#![expect(
+    clippy::unwrap_used,
+    reason = "a helper that cannot set the test up should fail it on the spot"
+)]
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -7,6 +11,10 @@ use axum::Router;
 use axum::http::StatusCode;
 use axum::routing::post;
 
+#[expect(
+    dead_code,
+    reason = "shared with tests/send.rs, which uses the rest of it"
+)]
 mod common;
 use common::FakeDesktop;
 
@@ -20,7 +28,7 @@ struct StandInDevice {
 
 async fn device_that_replies(status: StatusCode, reply: &'static str) -> StandInDevice {
     let received = Arc::new(Mutex::new(Vec::new()));
-    let log = received.clone();
+    let log = Arc::clone(&received);
     let app = Router::new().route(
         "/send",
         post(move |body: String| async move {
@@ -41,7 +49,7 @@ async fn device_that_replies(status: StatusCode, reply: &'static str) -> StandIn
 }
 
 async fn send(desktop: &Arc<FakeDesktop>, device: &Device) {
-    let (desktop, device) = (desktop.clone(), device.clone());
+    let (desktop, device) = (Arc::clone(desktop), device.clone());
     tokio::task::spawn_blocking(move || send_clipboard_to(desktop.as_ref(), &device))
         .await
         .unwrap();

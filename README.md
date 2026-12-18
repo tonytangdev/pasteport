@@ -102,10 +102,16 @@ Send the clipboard:
    Settings. Android 10+ gives an empty clipboard to shortcuts that run in the
    background.
 
-## Test
+## Develop
 
-    cargo test
-    cd android && ./gradlew :app:testDebugUnitTest
+    make check    # everything CI runs: repository rules, formatting, lints, dependency policy, tests, the Android build
+    make fix      # apply formatting
+    make hooks    # run the checks before every commit (once per clone)
+
+`make check` needs [cargo-deny](https://github.com/EmbarkStudios/cargo-deny)
+(`cargo install --locked cargo-deny`), JDK 17 and the Android SDK. Lints are
+strict and warnings are errors on both halves; [AGENTS.md](AGENTS.md) has the
+rules for contributors, human or not.
 
 ## License
 

@@ -3,6 +3,11 @@ package io.github.tonytangdev.pasteport
 import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_ENTITY_TOO_LARGE
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
+import java.net.HttpURLConnection.HTTP_OK
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -20,6 +25,7 @@ interface Phone {
 
 private const val LARGEST_MESSAGE_BYTES = 1024 * 1024
 private const val PATIENCE_MILLIS = 5000
+private const val LONGEST_HEADER_LINE = 8192
 
 /**
  * Receives what the computer sends: text is copied, a link is offered.
@@ -55,7 +61,7 @@ class Receiver(private val phone: Phone, private val isAllowed: (InetAddress) ->
         }
         val length = headers["content-length"]?.toIntOrNull() ?: 0
         val reply = if (length !in 0..LARGEST_MESSAGE_BYTES) {
-            Reply(413, "too much to send at once")
+            Reply(HTTP_ENTITY_TOO_LARGE, "too much to send at once")
         } else {
             val content = readBytes(input, length).toString(Charsets.UTF_8)
             replyTo(connection.inetAddress, requestLine, headers, content)
@@ -73,21 +79,26 @@ class Receiver(private val phone: Phone, private val isAllowed: (InetAddress) ->
         }
     }
 
-    private fun replyTo(sender: InetAddress, requestLine: String, headers: Map<String, String>, content: String): Reply {
-        if (!isAllowed(sender)) return Reply(403, "this device is not allowed to send here")
+    private fun replyTo(
+        sender: InetAddress,
+        requestLine: String,
+        headers: Map<String, String>,
+        content: String,
+    ): Reply {
+        if (!isAllowed(sender)) return Reply(HTTP_FORBIDDEN, "this device is not allowed to send here")
         // Browsers name the page a cross-site request comes from; pasteport never does.
-        if ("origin" in headers) return Reply(403, "web pages are not allowed to send here")
+        if ("origin" in headers) return Reply(HTTP_FORBIDDEN, "web pages are not allowed to send here")
         val (method, path) = requestLine.split(' ').let { it.getOrNull(0) to it.getOrNull(1) }
-        if (method != "POST" || path != "/send") return Reply(404, "send with POST /send")
+        if (method != "POST" || path != "/send") return Reply(HTTP_NOT_FOUND, "send with POST /send")
 
         val trimmed = content.trim()
-        if (trimmed.isEmpty()) return Reply(400, "nothing to send")
+        if (trimmed.isEmpty()) return Reply(HTTP_BAD_REQUEST, "nothing to send")
         return if (isWebLink(trimmed)) {
             phone.offerLink(trimmed)
-            Reply(200, "offered")
+            Reply(HTTP_OK, "offered")
         } else {
             phone.copy(trimmed)
-            Reply(200, "copied")
+            Reply(HTTP_OK, "copied")
         }
     }
 
@@ -112,7 +123,7 @@ class Receiver(private val phone: Phone, private val isAllowed: (InetAddress) ->
                 '\n'.code -> return line.toString().trimEnd('\r')
                 else -> line.append(byte.toChar())
             }
-            if (line.length > 8192) return null
+            if (line.length > LONGEST_HEADER_LINE) return null
         }
     }
 }

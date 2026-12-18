@@ -5,17 +5,22 @@ edition = "2024"
 description = "Send links and clipboard text between your own devices over Tailscale, with no confirmation step"
 license = "MIT"
 repository = "https://github.com/tonytangdev/pasteport"
+readme = "README.md"
+keywords = ["clipboard", "tailscale", "share", "link"]
+categories = ["command-line-utilities"]
+rust-version = "1.98"
 
 [dependencies]
-arboard = "3.7.0"
+# Text only: no image support, so no image decoders are built in.
+arboard = { version = "3.7.0", default-features = false }
 axum = "0.8.9"
 global-hotkey = "0.11.0"
 if-addrs = "0.16.0"
 open = "5.4.5"
-serde = { version = "1.0.230", features = ["derive"] }
 tao = "0.38.0"
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net"] }
-ureq = "3.6.0"
+# Plain http only: the tailnet already encrypts, so no TLS stack is built in.
+ureq = { version = "3.6.0", default-features = false }
 url = "2.5.9"
 
 [dev-dependencies]
@@ -24,3 +29,88 @@ tower = { version = "0.5.3", features = ["util"] }
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 notify-rust = "4.19.0"
+
+# The lint gate. `make check` and CI turn every warning into an error, so a
+# lint listed here cannot be ignored. To silence one, use
+# `#[expect(lint, reason = "...")]` at the narrowest scope: a bare `#[allow]`
+# or a missing reason is itself an error. See AGENTS.md.
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+unused_lifetimes = "warn"
+single_use_lifetimes = "warn"
+redundant_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unnameable_types = "warn"
+non_ascii_idents = "warn"
+let_underscore_drop = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.rustdoc]
+broken_intra_doc_links = "warn"
+private_intra_doc_links = "warn"
+bare_urls = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Off, like `missing_docs`: a comment is written when it says why, never
+# because a lint demands one. Forced docs end up restating the name.
+missing_errors_doc = "allow"
+cargo = { level = "warn", priority = -1 }
+# Transitive duplicates are not ours to fix; cargo-deny reports them instead.
+multiple_crate_versions = "allow"
+
+# Restriction lints, chosen one by one.
+# No silent weakening: every exception is an `expect` with a written reason.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# The agent runs unattended: a failure is reported, never a crash.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+unwrap_in_result = "warn"
+panic_in_result_fn = "warn"
+indexing_slicing = "warn"
+string_slice = "warn"
+get_unwrap = "warn"
+todo = "warn"
+unimplemented = "warn"
+unreachable = "warn"
+exit = "warn"
+mem_forget = "warn"
+# Output goes through one place, so what is sent can never leak into a log.
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "warn"
+use_debug = "warn"
+# Results and conversions are handled on purpose.
+let_underscore_must_use = "warn"
+as_conversions = "warn"
+float_cmp_const = "warn"
+lossy_float_literal = "warn"
+# Consistency.
+clone_on_ref_ptr = "warn"
+str_to_string = "warn"
+string_add = "warn"
+rc_buffer = "warn"
+rc_mutex = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+same_name_method = "warn"
+self_named_module_files = "warn"
+semicolon_inside_block = "warn"
+try_err = "warn"
+undocumented_unsafe_blocks = "warn"
+unneeded_field_pattern = "warn"
+verbose_file_reads = "warn"
+if_then_some_else_none = "warn"
+empty_drop = "warn"
+empty_structs_with_brackets = "warn"
+error_impl_error = "warn"
+format_push_string = "warn"
+infinite_loop = "warn"
+mixed_read_write_in_expression = "warn"
+needless_raw_strings = "warn"
+tests_outside_test_module = "allow"

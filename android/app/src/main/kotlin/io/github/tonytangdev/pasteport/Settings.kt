@@ -6,6 +6,7 @@ import android.content.Context
 class Settings(context: Context) {
     private val preferences = context.getSharedPreferences("pasteport", Context.MODE_PRIVATE)
 
+    /** The computer as the person entered it: a tailnet name, an address, or a full link. Empty until set. */
     var computerAddress: String
         get() = preferences.getString(COMPUTER_ADDRESS, "") ?: ""
         set(value) = preferences.edit().putString(COMPUTER_ADDRESS, value.trim()).apply()
