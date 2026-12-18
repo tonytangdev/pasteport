@@ -13,6 +13,10 @@ pub(crate) struct View {
     pub(crate) at_login: bool,
 }
 
+#[cfg_attr(
+    not(any(target_os = "macos", windows)),
+    expect(dead_code, reason = "without a menu there is nothing to pick")
+)]
 pub(crate) enum Choice {
     AddDevice,
     StopAdding,
