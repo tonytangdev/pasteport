@@ -1,4 +1,4 @@
-import PasteportCore
+import PhonePasteCore
 import SwiftUI
 
 /// Sends the clipboard to the paired computer, and tries it.
@@ -43,7 +43,7 @@ struct SendingScreen: View {
                 .opacity(isSending ? 0 : 1)
                 .animation(nil, value: isSending)
             paste
-            Text("Or share a link or text from any app and pick Pasteport.")
+            Text("Or share a link or text from any app and pick PhonePaste.")
                 .opacity(isSending ? 0 : 1)
                 .overlay(alignment: .top) {
                     Text("Sending…").font(.headline).opacity(isSending ? 1 : 0)
@@ -61,7 +61,7 @@ struct SendingScreen: View {
     }
 
     @ViewBuilder private func others(spacer: Bool) -> some View {
-        Button("Send a test") { deliver { "Hello from pasteport" } }
+        Button("Send a test") { deliver { "Hello from PhonePaste" } }
         if spacer { Spacer() }
         Button("Change computer", action: replace)
     }

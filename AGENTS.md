@@ -1,6 +1,6 @@
-# Working on pasteport
+# Working on PhonePaste
 
-Read `README.md` for what pasteport does. This file holds what the README and
+Read `README.md` for what PhonePaste does. This file holds what the README and
 the linters cannot tell you.
 
 ## The gate
@@ -52,7 +52,7 @@ between them, owned by the core.
 |---|---|---|---|
 | Desktop agent | every other file in `src/` | `Desktop`, `Person`, `Memory`, `Courier` | `src/main.rs`, `src/adapters/`; stand-ins in tests |
 | Android app | every other main source file | `Phone`, `Neighbourhood`, `Tailnet` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`, `screens/`; stand-ins in tests |
-| iOS app | `ios/PasteportKit/Sources/PasteportCore/` | `Neighbourhood` | every other source file in `ios/`; stand-ins in tests |
+| iOS app | `ios/PhonePasteKit/Sources/PhonePasteCore/` | `Neighbourhood` | every other source file in `ios/`; stand-ins in tests |
 
 A file is core unless its name or folder makes it an adapter, so new code
 lands under the strict rule by default. Looking a device name up is a port too,

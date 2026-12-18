@@ -1,12 +1,12 @@
 import Foundation
-import PasteportAdapters
-import PasteportCore
+import PhonePasteAdapters
+import PhonePasteCore
 import Security
 
 /// What the app remembers. The share extension is a separate program, so it is
 /// kept where both can read it.
 enum Settings {
-    private static let group = "group.io.github.tonytangdev.pasteport"
+    private static let group = "group.io.github.tonytangdev.phonepaste"
     private static var shared: UserDefaults? { UserDefaults(suiteName: group) }
 
     static var computer: PairedComputer? {
@@ -42,7 +42,7 @@ enum Settings {
     /// for the share sheet once the device has been unlocked after a restart.
     private static var identity: Identity? {
         let item: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword, kSecAttrService: "pasteport", kSecAttrAccount: "identity",
+            kSecClass: kSecClassGenericPassword, kSecAttrService: "phonepaste", kSecAttrAccount: "identity",
             kSecAttrAccessGroup: group,
         ]
         var found: CFTypeRef?

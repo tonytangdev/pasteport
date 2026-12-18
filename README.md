@@ -1,4 +1,4 @@
-# Pasteport
+# PhonePaste
 
 Send a link or a piece of text from one of your devices to this computer, over
 your Wi-Fi or from anywhere. A web link opens in the default browser; anything
@@ -7,7 +7,7 @@ else lands on the clipboard. Nothing asks for confirmation.
 There is no server and no account. Pair each device once, by comparing a
 six-digit code on both screens. Only paired devices are listened to, and
 everything between them is encrypted. Add [Tailscale](https://tailscale.com) to
-both to send from anywhere; without it, pasteport works on your Wi-Fi.
+both to send from anywhere; without it, PhonePaste works on your Wi-Fi.
 
 | From | To | How | What happens |
 |---|---|---|---|
@@ -25,8 +25,8 @@ background, so a computer cannot send to it.
 Build the app, move it to Applications and open it:
 
     make mac-app
-    mv target/Pasteport.app /Applications/
-    open /Applications/Pasteport.app
+    mv target/PhonePaste.app /Applications/
+    open /Applications/PhonePaste.app
 
 Its icon in the menu bar says what it is doing and holds the rest: adding and
 removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
@@ -35,9 +35,9 @@ local network; without that, phones cannot find it.
 
 ## Pair
 
-1. On the computer, choose **Add a device…** in pasteport's menu. It looks for
+1. On the computer, choose **Add a device…** in PhonePaste's menu. It looks for
    ten minutes, and by itself when nothing is paired yet.
-2. Open pasteport on the phone, on the same Wi-Fi, and tap the computer.
+2. Open PhonePaste on the phone, on the same Wi-Fi, and tap the computer.
 3. Compare the codes, and tap **Same code** on both screens if they are.
 
 The codes differ when somebody sits between the two, so look before confirming. A
@@ -53,7 +53,7 @@ How it works is written down in [protocol/pairing.md](protocol/pairing.md).
 ## Send from anywhere
 
 Install Tailscale on both devices and sign in to the same tailnet. There is nothing
-to set up in pasteport: paired devices tell each other their Tailscale address
+to set up in PhonePaste: paired devices tell each other their Tailscale address
 whenever one sends to the other, so after adding Tailscale, send once on the Wi-Fi.
 
 A send tries the Wi-Fi first and Tailscale only when the other device is not there,
@@ -65,7 +65,7 @@ network** in the menu leaves Tailscale as the only way.
 A script cannot pair. Name its device when starting the agent, by tailnet name or
 address, and it may send over Tailscale in plain HTTP, which Tailscale encrypts:
 
-    /Applications/Pasteport.app/Contents/MacOS/pasteport --allow my-server
+    /Applications/PhonePaste.app/Contents/MacOS/phonepaste --allow my-server
 
     POST http://<this-computer>:7777/send
     body: the link or text, as plain text
@@ -102,13 +102,13 @@ announced by its site only.
 
 ### From Android
 
-Download `pasteport.apk` from the
-[latest release](https://github.com/tonytangdev/pasteport/releases/latest) on the
+Download `phonepaste.apk` from the
+[latest release](https://github.com/tonytangdev/phonepaste/releases/latest) on the
 phone and open it; Android asks once to allow installs from the browser. Open
-pasteport and pair it. After that:
+PhonePaste and pair it. After that:
 
-- **Share** a link or text from any app and pick pasteport.
-- **Clipboard**: tap **Send the clipboard** in pasteport, or add the "Clipboard to
+- **Share** a link or text from any app and pick PhonePaste.
+- **Clipboard**: tap **Send the clipboard** in PhonePaste, or add the "Clipboard to
   computer" tile to Quick Settings to do it from anywhere.
 
 A card says what the computer did with it. In the app and on that card, what you
@@ -120,8 +120,9 @@ The app also listens for the computer (port 7778), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only
 from the computer it is paired with.
 
-A newer release installs over the older one and stays paired, except from 0.1.0,
-which knew no pairing. A build you made yourself is signed with another key, so
+A newer release installs over the older one and stays paired. Up to 0.2.0 the app
+was called Pasteport, and to Android that is another app: install PhonePaste, pair it,
+then uninstall Pasteport. A build you made yourself is signed with another key, so
 uninstall the other one first and pair again.
 
 To build it instead, run `cd android && ./gradlew :app:assembleDebug`; the app is
@@ -134,14 +135,14 @@ Xcode, an Apple developer account, and iOS or iPadOS 18 or later:
 
 1. Write your team's ID in `ios/Config/Local.xcconfig`, which git ignores:
    `DEVELOPMENT_TEAM = ABCDE12345`
-2. Open `ios/Pasteport.xcodeproj` and change both bundle identifiers and the app
-   group to ones your team owns, unless it is the team that publishes pasteport.
+2. Open `ios/PhonePaste.xcodeproj` and change both bundle identifiers and the app
+   group to ones your team owns, unless it is the team that publishes PhonePaste.
 3. Run it on the device, allow it to find devices on the local network, and pair.
 
 After that:
 
-- **Share** a link or text from any app and pick Pasteport.
-- **Clipboard**: open Pasteport and tap Paste.
+- **Share** a link or text from any app and pick PhonePaste.
+- **Clipboard**: open PhonePaste and tap Paste.
 
 ## Develop
 

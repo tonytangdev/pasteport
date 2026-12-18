@@ -6,11 +6,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use mdns_sd::{IfKind, Receiver, ServiceDaemon, ServiceEvent, ServiceInfo};
-use pasteport::Announcement;
+use phonepaste::Announcement;
 
 use super::doorway;
 
-const SERVICE: &str = "_pasteport._tcp.local.";
+const SERVICE: &str = "_phonepaste._tcp.local.";
 const BETWEEN_LOOKS: Duration = Duration::from_secs(1);
 /// What a name on the network may take, in bytes.
 const LONGEST_NAME: usize = 63;
@@ -77,7 +77,7 @@ fn follow(nearby: &Nearby, wanted: impl Fn() -> Option<Announcement>) -> ! {
                 match Presence::new(announcement, *address) {
                     Ok(new) => presence = Some(new),
                     Err(reason) => {
-                        eprintln!("pasteport: not visible on the Wi-Fi: {reason}");
+                        eprintln!("phonepaste: not visible on the Wi-Fi: {reason}");
                     }
                 }
             }
@@ -113,7 +113,10 @@ impl Presence {
         daemon.register(ServiceInfo::new(
             SERVICE,
             &shortened(&announcement.name),
-            &format!("pasteport-{}.local.", address.to_string().replace('.', "-")),
+            &format!(
+                "phonepaste-{}.local.",
+                address.to_string().replace('.', "-")
+            ),
             IpAddr::V4(address),
             doorway::PORT,
             pairing,

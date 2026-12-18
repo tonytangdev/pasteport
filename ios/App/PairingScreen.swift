@@ -1,5 +1,5 @@
-import PasteportAdapters
-import PasteportCore
+import PhonePasteAdapters
+import PhonePasteCore
 import SwiftUI
 
 /// Finds a computer and pairs with it.

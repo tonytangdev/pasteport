@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
-use pasteport::Options;
+use phonepaste::Options;
 use tao::event::{Event, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
@@ -58,7 +58,7 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
                 match (tray, agent.take()) {
                     (Ok(tray), Some(agent)) => shown = Some(Shown::new(agent, tray)),
                     (Err(reason), _) => {
-                        eprintln!("pasteport: could not show the icon: {reason}");
+                        eprintln!("phonepaste: could not show the icon: {reason}");
                         *control_flow = ControlFlow::ExitWithCode(1);
                         return;
                     }
@@ -177,7 +177,7 @@ impl Shown {
         }
         self.tray.show(View {
             status: self.trouble.clone().unwrap_or_else(|| {
-                pasteport::status(devices, pairing, network::machine_addresses())
+                phonepaste::status(devices, pairing, network::machine_addresses())
             }),
             about_scripts: self.about_scripts.clone(),
             devices: devices.all(),

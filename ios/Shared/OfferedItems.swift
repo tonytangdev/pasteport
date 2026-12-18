@@ -1,5 +1,5 @@
 import Foundation
-import PasteportCore
+import PhonePasteCore
 import UniformTypeIdentifiers
 
 /// Reads what another app put on the clipboard or in the share sheet.

@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use pasteport::{Desktop, Failure};
+use phonepaste::{Desktop, Failure};
 
 use super::network;
 
@@ -40,7 +40,7 @@ impl Desktop for ThisComputer {
         // Showing a notification can block; never hold up the reply for it.
         std::thread::spawn(move || {
             if let Err(reason) = show_notification(&message) {
-                eprintln!("pasteport: could not show a notification: {reason}");
+                eprintln!("phonepaste: could not show a notification: {reason}");
             }
         });
     }
@@ -59,7 +59,7 @@ fn show_notification(message: &str) -> Result<(), String> {
         .args(["-e", "on run argv"])
         .args([
             "-e",
-            "display notification (item 1 of argv) with title \"Pasteport\"",
+            "display notification (item 1 of argv) with title \"PhonePaste\"",
         ])
         .args(["-e", "end run", "--", message])
         .status()
@@ -74,7 +74,7 @@ fn show_notification(message: &str) -> Result<(), String> {
 #[cfg(not(target_os = "macos"))]
 fn show_notification(message: &str) -> Result<(), String> {
     notify_rust::Notification::new()
-        .summary("Pasteport")
+        .summary("PhonePaste")
         .body(message)
         .show()
         .map(|_| ())

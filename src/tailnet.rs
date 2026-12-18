@@ -4,7 +4,7 @@ use std::net::{IpAddr, Ipv4Addr};
 
 /// Paired devices tell each other their Tailscale address in this header: see
 /// `protocol/pairing.md`.
-pub const TAILSCALE_HEADER: &str = "pasteport-tailscale";
+pub const TAILSCALE_HEADER: &str = "phonepaste-tailscale";
 
 /// The address another device says it has, if Tailscale could have assigned it.
 pub(crate) fn told_address(text: &str) -> Option<Ipv4Addr> {

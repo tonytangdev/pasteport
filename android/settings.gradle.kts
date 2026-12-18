@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "pasteport-android"
+rootProject.name = "phonepaste-android"
 include(":app")

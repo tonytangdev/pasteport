@@ -1,4 +1,4 @@
-import PasteportCore
+import PhonePasteCore
 import SwiftUI
 
 /// Sends what was shared, says what happened, and disappears.

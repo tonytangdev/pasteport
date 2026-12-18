@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use pasteport::Fingerprint;
+use phonepaste::Fingerprint;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{CryptoProvider, aws_lc_rs, verify_tls13_signature};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};

@@ -1887,7 +1887,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "pasteport"
+name = "percent-encoding"
+version = "2.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "phonepaste"
 version = "0.1.0"
 dependencies = [
  "arboard",
@@ -1908,12 +1914,6 @@ dependencies = [
  "ureq",
  "url",
 ]
-
-[[package]]
-name = "percent-encoding"
-version = "2.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pin-project-lite"

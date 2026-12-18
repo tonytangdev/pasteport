@@ -1,10 +1,10 @@
 [package]
-name = "pasteport"
+name = "phonepaste"
 version = "0.1.0"
 edition = "2024"
 description = "Send links and clipboard text between your own devices over Tailscale, with no confirmation step"
 license = "MIT"
-repository = "https://github.com/tonytangdev/pasteport"
+repository = "https://github.com/tonytangdev/phonepaste"
 readme = "README.md"
 keywords = ["clipboard", "tailscale", "share", "link"]
 categories = ["command-line-utilities"]

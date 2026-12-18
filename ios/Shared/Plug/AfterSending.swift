@@ -1,4 +1,4 @@
-import PasteportCore
+import PhonePasteCore
 
 // How the blocks sit once something was sent, the same in the app and the share sheet.
 

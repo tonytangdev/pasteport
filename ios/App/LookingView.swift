@@ -1,5 +1,5 @@
-import PasteportAdapters
-import PasteportCore
+import PhonePasteAdapters
+import PhonePasteCore
 import SwiftUI
 
 /// Shows the computers in sight, and offers to type an address when there are none.
@@ -56,8 +56,8 @@ struct LookingView: View {
 
     @ViewBuilder private var explain: some View {
         if computers.isEmpty {
-            Text("On your computer, open the Pasteport menu and choose **Add a device…**").font(.title3)
-            Text("Both must be on the same Wi-Fi. If iOS asks, allow Pasteport to find devices on it.")
+            Text("On your computer, open the PhonePaste menu and choose **Add a device…**").font(.title3)
+            Text("Both must be on the same Wi-Fi. If iOS asks, allow PhonePaste to find devices on it.")
         } else {
             if problem == nil {
                 Text(computers.count == 1 ? "Is this your computer?" : "Which one is yours?").font(.title3)
@@ -69,7 +69,7 @@ struct LookingView: View {
     @ViewBuilder private var type: some View {
         Text("Not showing up?").font(.title2.bold())
         Text(
-            "On your computer, choose **Add a device…** in the Pasteport menu. Some networks still hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead."
+            "On your computer, choose **Add a device…** in the PhonePaste menu. Some networks still hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead."
         )
         TextField(
             "Tailscale name or address",

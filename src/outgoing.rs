@@ -107,7 +107,7 @@ fn send(courier: &dyn Courier, devices: &Devices, parcel: &Parcel<'_>) -> Result
             "Nothing was sent: what answered is not the {name} you paired with. Pair them again"
         )),
         Err(Undelivered::OutOfReach) => Err(format!(
-            "Could not reach {name}. Is pasteport running there, on the same Wi-Fi or with \
+            "Could not reach {name}. Is PhonePaste running there, on the same Wi-Fi or with \
              Tailscale on both?"
         )),
         Err(Undelivered::CutOff) => Err(format!(

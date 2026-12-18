@@ -1,7 +1,7 @@
 # The gate. `make check` is what CI runs; a change is done when it passes.
 
 # Named one by one, because ios/ also holds what Xcode generates.
-SWIFT_SOURCES = App Share Shared PasteportKit/Package.swift PasteportKit/Sources PasteportKit/Tests
+SWIFT_SOURCES = App Share Shared PhonePasteKit/Package.swift PhonePasteKit/Sources PhonePasteKit/Tests
 
 .PHONY: check check-rules check-rust check-deps check-android check-ios mac-app fix hooks
 
@@ -29,8 +29,8 @@ check-android:
 check-ios:
 ifeq ($(shell uname),Darwin)
 	cd ios && xcrun swift-format lint --strict --recursive $(SWIFT_SOURCES)
-	cd ios/PasteportKit && swift test -Xswiftc -warnings-as-errors
-	cd ios && xcodebuild -quiet -project Pasteport.xcodeproj -scheme Pasteport -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+	cd ios/PhonePasteKit && swift test -Xswiftc -warnings-as-errors
+	cd ios && xcodebuild -quiet -project PhonePaste.xcodeproj -scheme PhonePaste -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 else
 	@echo "check-ios skipped: it needs a Mac with Xcode"
 endif

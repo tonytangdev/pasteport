@@ -1,4 +1,4 @@
-import PasteportCore
+import PhonePasteCore
 import SwiftUI
 
 /// What the computer's block says: its name, or what became of what it was sent.

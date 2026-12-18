@@ -1,5 +1,5 @@
 .build/
 build/
 xcuserdata/
-# Holds your Apple team: see Config/Pasteport.xcconfig.
+# Holds your Apple team: see Config/PhonePaste.xcconfig.
 Config/Local.xcconfig

@@ -16,7 +16,7 @@ mod common;
 use common::computer::Computer;
 use common::{FakeDesktop, device};
 
-use pasteport::{Courier, PairedDevice, Parcel, Receipt, Route, Undelivered, send_clipboard_to};
+use phonepaste::{Courier, PairedDevice, Parcel, Receipt, Route, Undelivered, send_clipboard_to};
 
 /// A way to the device where each try ends as the test says.
 struct StandInCourier {

@@ -22,7 +22,7 @@ whose key the other proves to hold, then compares the fingerprint:
 Tailscale is optional. A device that has it tells the devices it is paired with
 its address there, in one header:
 
-    Pasteport-Tailscale: 100.64.0.10
+    PhonePaste-Tailscale: 100.64.0.10
 
 - It goes with every `/send` and `/pair/confirm`, and with every `200` reply to
   them, so devices paired before this existed learn it from their next send.
@@ -72,8 +72,8 @@ Every body is lines of plain text, and a reader ignores lines it does not know:
 `403` means that pairing is closed or was refused, `409` that another phone is
 busy pairing.
 
-    commitment = SHA-256("pasteport commitment 1" ‖ computer ‖ phone ‖ Nc)
-    code       = SHA-256("pasteport code 1" ‖ computer ‖ phone ‖ Nc ‖ Np)
+    commitment = SHA-256("phonepaste commitment 1" ‖ computer ‖ phone ‖ Nc)
+    code       = SHA-256("phonepaste code 1" ‖ computer ‖ phone ‖ Nc ‖ Np)
 
 `computer` and `phone` are fingerprints, 32 bytes each. The code shown is the
 first 8 bytes of the hash, as a big-endian number, modulo 1,000,000, with
@@ -92,7 +92,7 @@ each try needs both people to confirm.
 
 ## Being found on the Wi-Fi
 
-Bonjour, `_pasteport._tcp`, on Wi-Fi and Ethernet only.
+Bonjour, `_phonepaste._tcp`, on Wi-Fi and Ethernet only.
 
 - While "Add a device" is open: the computer's name, with `pair=1`.
 - Otherwise: a random identifier, handed over while pairing. It never changes,

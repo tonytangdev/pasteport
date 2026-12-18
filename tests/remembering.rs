@@ -12,7 +12,7 @@ mod common;
 use common::computer::Computer;
 use common::device;
 
-use pasteport::{Announcement, Devices};
+use phonepaste::{Announcement, Devices};
 
 #[test]
 fn devices_and_choices_survive_a_restart() {
@@ -45,7 +45,7 @@ fn removing_the_phone_the_hotkey_sends_to_does_not_pick_another() {
 #[test]
 fn the_local_network_sees_the_name_only_while_a_device_is_being_added() {
     let computer = Computer::new();
-    let seen = || pasteport::announcement(&computer.devices, &computer.pairing);
+    let seen = || phonepaste::announcement(&computer.devices, &computer.pairing);
     let says = |name: &str, pairing| {
         Some(Announcement {
             name: name.into(),
@@ -68,7 +68,7 @@ fn with_wifi_off_only_the_tailnet_can_reach_this_computer() {
     let computer = Computer::new();
     let admits = |address: &str| {
         let address = address.parse().unwrap();
-        pasteport::admits(&computer.devices, &computer.pairing, address)
+        phonepaste::admits(&computer.devices, &computer.pairing, address)
     };
     assert!(admits("192.168.1.20") && admits("100.64.0.20"));
 
@@ -84,7 +84,7 @@ fn the_menu_says_which_address_to_type_while_a_device_is_being_added() {
     let computer = Computer::new();
     let status = |addresses: &[&str]| {
         let addresses = addresses.iter().map(|a| a.parse().unwrap());
-        pasteport::status(&computer.devices, &computer.pairing, addresses)
+        phonepaste::status(&computer.devices, &computer.pairing, addresses)
     };
     computer.pairing.open();
 

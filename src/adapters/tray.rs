@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::sync::Arc;
 
-use pasteport::{Fingerprint, PairedDevice};
+use phonepaste::{Fingerprint, PairedDevice};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{BadIcon, Icon, TrayIcon, TrayIconBuilder};
 
@@ -32,7 +32,7 @@ impl Tray {
                 chosen(choice);
             }
         })));
-        let icon = TrayIconBuilder::new().with_tooltip("Pasteport");
+        let icon = TrayIconBuilder::new().with_tooltip("PhonePaste");
         // macOS colours a template to suit its menu bar.
         #[cfg(target_os = "macos")]
         let icon = icon.with_icon_templated(picture()?);
@@ -51,7 +51,7 @@ impl Tray {
         }
         match menu(&view) {
             Ok(menu) => self.icon.set_menu(Some(Box::new(menu))),
-            Err(reason) => eprintln!("pasteport: could not show the menu: {reason}"),
+            Err(reason) => eprintln!("phonepaste: could not show the menu: {reason}"),
         }
         self.shown = Some(view);
     }
@@ -62,7 +62,7 @@ impl Tray {
 
     pub(crate) fn switch_launch_at_login() {
         if let Err(reason) = login::set(!login::is_on()) {
-            eprintln!("pasteport: could not change launch at login: {reason}");
+            eprintln!("phonepaste: could not change launch at login: {reason}");
         }
     }
 }
@@ -117,7 +117,7 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
         view.at_login,
         None,
     ))?;
-    menu.append(&MenuItem::with_id(QUIT, "Quit Pasteport", true, None))?;
+    menu.append(&MenuItem::with_id(QUIT, "Quit PhonePaste", true, None))?;
     Ok(menu)
 }
 

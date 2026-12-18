@@ -12,7 +12,7 @@ fail() {
 
 rust_tests=$(git ls-files 'tests/*.rs')
 kotlin_tests=$(git ls-files 'android/app/src/test/*.kt')
-swift_tests=$(git ls-files 'ios/PasteportKit/Tests/*.swift')
+swift_tests=$(git ls-files 'ios/PhonePasteKit/Tests/*.swift')
 
 found=$(grep -nE '#\[ignore|@Ignore|@Disabled|\.disabled\(' $rust_tests $kotlin_tests $swift_tests || true)
 [ -z "$found" ] || fail "a switched-off test checks nothing; fix it or delete it" "$found"

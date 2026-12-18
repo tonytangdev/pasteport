@@ -5,7 +5,7 @@ use std::net::{IpAddr, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
-use pasteport::{Options, Ready};
+use phonepaste::{Options, Ready};
 
 use super::this_computer::ThisComputer;
 
@@ -49,7 +49,7 @@ pub(crate) async fn receive(ready: Ready) -> Result<(), String> {
     let listener = tokio::net::TcpListener::bind(listen_on)
         .await
         .map_err(|e| format!("could not listen on {listen_on}: {e}"))?;
-    pasteport::serve(listener, Arc::new(ThisComputer), ready.allowed_senders)
+    phonepaste::serve(listener, Arc::new(ThisComputer), ready.allowed_senders)
         .await
         .map_err(|e| format!("the server stopped: {e}"))
 }
