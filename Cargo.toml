@@ -1,0 +1,26 @@
+[package]
+name = "pasteport"
+version = "0.1.0"
+edition = "2024"
+description = "Send links and clipboard text between your own devices over Tailscale, with no confirmation step"
+license = "MIT"
+repository = "https://github.com/tonytangdev/pasteport"
+
+[dependencies]
+arboard = "3.7.0"
+axum = "0.8.9"
+global-hotkey = "0.11.0"
+if-addrs = "0.16.0"
+open = "5.4.5"
+serde = { version = "1.0.230", features = ["derive"] }
+tao = "0.38.0"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net"] }
+ureq = "3.6.0"
+url = "2.5.9"
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+notify-rust = "4.19.0"

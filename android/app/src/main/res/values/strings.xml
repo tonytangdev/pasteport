@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Pasteport</string>
+    <string name="send_to_computer">Send to computer</string>
+    <string name="clipboard_to_computer">Clipboard to computer</string>
+</resources>
