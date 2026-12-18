@@ -1,9 +1,11 @@
 package io.github.tonytangdev.pasteport
 
 import android.app.Activity
+import android.text.InputType
 import android.util.TypedValue
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -18,6 +20,12 @@ abstract class ColumnActivity : Activity() {
         text = label
         isAllCaps = false
         setOnClickListener { onClick() }
+    }
+
+    protected fun field(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        isSingleLine = true
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
     }
 
     protected fun show(vararg views: View) {

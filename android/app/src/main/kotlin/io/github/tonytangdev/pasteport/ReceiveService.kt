@@ -71,7 +71,7 @@ class ReceiveService :
             try {
                 val socket = Settings(this).encryption.listen(DEVICE_PORT)
                 listening = socket
-                Receiver(this) { Settings(this).computer }.serve(socket)
+                Receiver(this, DiscoveryService(this)) { Settings(this).computer }.serve(socket)
             } catch (_: IOException) {
                 // The port is taken; nothing can arrive, so stop pretending to listen.
                 stopSelf()
@@ -83,7 +83,8 @@ class ReceiveService :
         val settings = Settings(this)
         // Only a paired phone has a computer that looks for it.
         if (presence == null && settings.computer != null) {
-            presence = DiscoveryService(this).announce(settings.me(settings.encryption).identifier)
+            val discovery = DiscoveryService(this)
+            presence = discovery.announce(settings.me(settings.encryption, discovery).identifier)
         }
         return START_STICKY
     }

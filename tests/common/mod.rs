@@ -2,6 +2,7 @@
 
 pub(crate) mod computer;
 
+use std::net::IpAddr;
 use std::sync::Mutex;
 
 use pasteport::{Desktop, Failure, Fingerprint, PairedDevice};
@@ -19,6 +20,7 @@ pub(crate) struct FakeDesktop {
     pub(crate) broken: bool,
     /// What is on this computer's clipboard.
     pub(crate) clipboard: String,
+    pub(crate) addresses: Vec<IpAddr>,
 }
 
 impl FakeDesktop {
@@ -77,6 +79,9 @@ impl Desktop for FakeDesktop {
     fn notify(&self, message: &str) {
         self.record(Call::Notified(message.into()));
     }
+    fn addresses(&self) -> Vec<IpAddr> {
+        self.addresses.clone()
+    }
 }
 
 /// A paired device that can receive; its name decides its certificate.
@@ -85,5 +90,6 @@ pub(crate) fn device(name: &str) -> PairedDevice {
         fingerprint: Fingerprint::of_certificate(name.as_bytes()),
         name: name.into(),
         identifier: Some("id1234".into()),
+        tailscale: None,
     }
 }

@@ -31,6 +31,11 @@ enum Settings {
             get { shared?.string(forKey: "computer_last_seen") }
             nonmutating set { shared?.set(newValue, forKey: "computer_last_seen") }
         }
+
+        var tailscaleAddress: String? {
+            get { shared?.string(forKey: "computer_tailscale") }
+            nonmutating set { shared?.set(newValue, forKey: "computer_tailscale") }
+        }
     }
 
     /// Made the first time it is needed. It stays on this device, and is there

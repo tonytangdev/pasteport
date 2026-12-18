@@ -1,12 +1,13 @@
 # Pasteport
 
 Send a link or a piece of text from one of your devices to this computer, over
-your Wi-Fi. A web link opens in the default browser; anything else lands on the
-clipboard. Nothing asks for confirmation.
+your Wi-Fi or from anywhere. A web link opens in the default browser; anything
+else lands on the clipboard. Nothing asks for confirmation.
 
 There is no server and no account. Pair each device once, by comparing a
 six-digit code on both screens. Only paired devices are listened to, and
-everything between them is encrypted.
+everything between them is encrypted. Add [Tailscale](https://tailscale.com) to
+both to send from anywhere; without it, pasteport works on your Wi-Fi.
 
 | From | To | How | What happens |
 |---|---|---|---|
@@ -39,15 +40,30 @@ local network; without that, phones cannot find it.
 2. Open pasteport on the phone, on the same Wi-Fi, and tap the computer.
 3. Compare the codes, and confirm on both screens.
 
-The codes differ when somebody sits between the two, so look before confirming.
-A phone is paired with one computer; a computer with any number of phones. How it
-works is written down in [protocol/pairing.md](protocol/pairing.md).
+The codes differ when somebody sits between the two, so look before confirming. A
+phone is paired with one computer; a computer with any number of phones.
+
+Some networks, such as guest Wi-Fi, hide devices from each other, so the computer
+never shows up on the phone. With Tailscale on both, type the computer's Tailscale
+name or address on the phone instead; the menu shows the address while a device is
+being added. The code is compared all the same.
+
+How it works is written down in [protocol/pairing.md](protocol/pairing.md).
+
+## Send from anywhere
+
+Install Tailscale on both devices and sign in to the same tailnet. There is nothing
+to set up in pasteport: paired devices tell each other their Tailscale address
+whenever one sends to the other, so after adding Tailscale, send once on the Wi-Fi.
+
+A send tries the Wi-Fi first and Tailscale only when the other device is not there,
+which on somebody else's Wi-Fi takes a few seconds. Turning off **Use the local
+network** in the menu leaves Tailscale as the only way.
 
 ## Send from a script
 
 A script cannot pair. Name its device when starting the agent, by tailnet name or
-address, and it may send over [Tailscale](https://tailscale.com) in plain HTTP,
-which Tailscale encrypts:
+address, and it may send over Tailscale in plain HTTP, which Tailscale encrypts:
 
     /Applications/Pasteport.app/Contents/MacOS/pasteport --allow my-server
 
@@ -75,13 +91,13 @@ announced by its site only.
 
 ## Known limits
 
-- The devices have to be on the same network, and it has to let them see each
-  other, which some guest networks do not.
+- Without Tailscale, the devices have to be on the same network, and it has to let
+  them see each other.
 - While the local network is used, the computer announces a random identifier on
   every network it joins. It never changes, so somebody who sees it twice can tell
   that it is the same computer. **Use the local network** in the menu turns it off.
-- For scripts, the Tailscale address is recognised by its range (100.64.0.0/10),
-  which some carrier networks also use.
+- Tailscale addresses are recognised by their range (100.64.0.0/10), which some
+  carrier networks also use.
 - IPv4 only.
 
 ### From Android

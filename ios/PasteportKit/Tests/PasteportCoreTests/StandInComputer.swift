@@ -19,9 +19,10 @@ actor StandInComputer {
     nonisolated let port: UInt16
     private let listener: NWListener
     private let answer: Answer
+    private let tailscale: String?
 
     /// An answer of nil hangs up instead.
-    init(as identity: Identity, answer: @escaping Answer) async throws {
+    init(as identity: Identity, tailscale: String? = nil, answer: @escaping Answer) async throws {
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
         guard let me = identity.forTLS() else { throw NWError.posix(.EINVAL) }
@@ -50,13 +51,14 @@ actor StandInComputer {
         }
         self.listener = listener
         self.answer = answer
+        self.tailscale = tailscale
         Task { [weak self] in
             for await connection in connections { try? await self?.serve(connection) }
         }
     }
 
-    init(as identity: Identity, status: Int, reply: String) async throws {
-        try await self.init(as: identity) { _ in (status, reply) }
+    init(as identity: Identity, status: Int, reply: String, tailscale: String? = nil) async throws {
+        try await self.init(as: identity, tailscale: tailscale) { _ in (status, reply) }
     }
 
     deinit { listener.cancel() }
@@ -69,7 +71,9 @@ actor StandInComputer {
             guard let request = Self.parse(data, from: connection.caller) else { continue }
             received.append(request)
             guard let (status, body) = answer(request.path) else { return connection.cancel() }
-            let head = "HTTP/1.1 \(status) Reply\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+            let told = tailscale.map { "\(tailscaleHeader): \($0)\r\n" } ?? ""
+            let head =
+                "HTTP/1.1 \(status) Reply\r\n\(told)Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
             connection.send(
                 content: Data((head + body).utf8), contentContext: .finalMessage, completion: .idempotent)
             return

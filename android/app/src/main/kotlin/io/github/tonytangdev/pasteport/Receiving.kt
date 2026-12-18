@@ -29,14 +29,14 @@ interface Phone {
 
 /** The computer stops at the same size: see `protocol/sends.txt`. */
 private const val LARGEST_MESSAGE_BYTES = 1024 * 1024
-private const val PATIENCE_MILLIS = 5000
+private const val SENDER_PATIENCE_MILLIS = 5000
 private const val LONGEST_HEADER_LINE = 8192
 
 /**
  * Receives what the computer sends: text is copied, a link is offered.
  * Only the [computer] paired at that moment can make the phone do anything.
  */
-class Receiver(private val phone: Phone, private val computer: () -> PairedComputer?) {
+class Receiver(private val phone: Phone, private val tailnet: Tailnet, private val computer: () -> PairedComputer?) {
     /** Answers senders until [listening] is closed. */
     fun serve(listening: SSLServerSocket) {
         while (true) {
@@ -53,7 +53,7 @@ class Receiver(private val phone: Phone, private val computer: () -> PairedCompu
     }
 
     private fun answer(connection: SSLSocket) {
-        connection.soTimeout = PATIENCE_MILLIS
+        connection.soTimeout = SENDER_PATIENCE_MILLIS
         connection.startHandshake()
         val input = BufferedInputStream(connection.getInputStream())
         val requestLine = readLine(input) ?: return
@@ -75,6 +75,7 @@ class Receiver(private val phone: Phone, private val computer: () -> PairedCompu
         val body = reply.body.toByteArray(Charsets.UTF_8)
         val head = "HTTP/1.1 ${reply.status} -\r\n" +
             "Content-Type: text/plain; charset=utf-8\r\n" +
+            tailscaleLine(reply.tailscale) +
             "Content-Length: ${body.size}\r\n" +
             "Connection: close\r\n\r\n"
         connection.getOutputStream().run {
@@ -91,6 +92,7 @@ class Receiver(private val phone: Phone, private val computer: () -> PairedCompu
         content: String,
     ): Reply {
         if (sender != computer()?.fingerprint) return Reply(HTTP_FORBIDDEN, "this device is not allowed to send here")
+        tailnet.hear(headers[TAILSCALE_HEADER.lowercase()])
         // Browsers name the page a cross-site request comes from; pasteport never does.
         if ("origin" in headers) return Reply(HTTP_FORBIDDEN, "web pages are not allowed to send here")
         val (method, path) = requestLine.split(' ').let { it.getOrNull(0) to it.getOrNull(1) }
@@ -102,8 +104,7 @@ class Receiver(private val phone: Phone, private val computer: () -> PairedCompu
         val done = if (link == null) phone.copy(trimmed) else phone.offerLink(link)
         return when {
             !done -> Reply(HTTP_INTERNAL_ERROR, "the phone could not do that")
-            link == null -> Reply(HTTP_OK, "copied")
-            else -> Reply(HTTP_OK, "offered")
+            else -> Reply(HTTP_OK, if (link == null) "copied" else "offered", tailnet.ownAddress)
         }
     }
 

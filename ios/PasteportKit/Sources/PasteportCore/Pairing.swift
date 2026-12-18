@@ -11,15 +11,15 @@ public struct Comparison: Equatable, Sendable {
     public let computerName: String
     public let code: String
     let computer: Fingerprint
+    let place: Place
 }
 
-private let lost = PairingStep.failed("Lost your computer. Are both on the same Wi-Fi?")
+private let lost = PairingStep.failed("Lost your computer. Are both on the same Wi-Fi, or on Tailscale?")
 
-/// Starts pairing with the computer that announces itself as `name`.
+/// Starts pairing with the computer at `place`.
 public func pair(
-    withComputerNamed name: String, as myName: String, over neighbourhood: some Neighbourhood
+    withComputerAt place: Place, as myName: String, over neighbourhood: some Neighbourhood
 ) async -> PairingStep {
-    let place = Place.named(name)
     do {
         // The empty line says that this device cannot receive.
         let begun = try await neighbourhood.post("\(myName)\n\n", path: "/pair", to: place, expecting: nil)
@@ -40,7 +40,7 @@ public func pair(
         return .compare(
             Comparison(
                 computerName: String(begun.line(1).prefix(64)), code: transcript.code(theirs, ours),
-                computer: begun.from))
+                computer: begun.from, place: place))
     } catch {
         return lost
     }
@@ -48,15 +48,19 @@ public func pair(
 
 /// The person here has confirmed; waits until the one at the computer has too.
 public func confirm(_ comparison: Comparison, over neighbourhood: some Neighbourhood) async -> PairingStep {
+    // Not by name: the computer drops it as soon as its person answers.
+    let place = if case .named = comparison.place { Place.lastSeen } else { comparison.place }
     // One a second: the computer gives up after two minutes as well.
     for _ in 0..<120 {
         do {
-            // Not by name: the computer drops it as soon as its person answers.
             let reply = try await neighbourhood.post(
-                "", path: "/pair/confirm", to: .lastSeen, expecting: comparison.computer)
+                "", path: "/pair/confirm", to: place, expecting: comparison.computer)
             switch reply.status {
             case 202: await neighbourhood.pause()
             case 200:
+                // First what was typed, since the last address belongs to another computer.
+                neighbourhood.computersAddress = if case .tailscale(let typed) = place { typed } else { nil }
+                neighbourhood.hear(reply.tailscale)
                 return .paired(
                     PairedComputer(
                         fingerprint: comparison.computer, name: comparison.computerName, identifier: reply.line(0)))

@@ -16,7 +16,7 @@ fn look_up(name: &str) -> io::Result<Vec<IpAddr>> {
     Ok((name, 0).to_socket_addrs()?.map(|a| a.ip()).collect())
 }
 
-fn machine_addresses() -> Vec<IpAddr> {
+pub(crate) fn machine_addresses() -> Vec<IpAddr> {
     // Having no list is having no Tailscale address: the next try may do better.
     if_addrs::get_if_addrs()
         .unwrap_or_default()

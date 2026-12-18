@@ -11,6 +11,7 @@ struct PairingScreen: View {
     @State private var computers: [String] = []
     @State private var comparison: Comparison?
     @State private var problem: String?
+    @State private var typed = ""
     @State private var waitingFor: LocalizedStringKey?
 
     var body: some View {
@@ -40,7 +41,7 @@ struct PairingScreen: View {
         }
         Section {
             ForEach(computers, id: \.self) { name in
-                Button(name) { pairWith(name) }
+                Button(name) { pairWith { .named(name) } }
             }
             if computers.isEmpty { ProgressView("Looking for your computer…") }
         } header: {
@@ -48,6 +49,20 @@ struct PairingScreen: View {
         } footer: {
             Text(
                 "On your computer, choose “Add a device…” in pasteport’s menu. Both must be on the same Wi-Fi. If iOS asks, allow pasteport to find devices on it."
+            )
+        }
+        Section {
+            TextField("Tailscale name or address", text: $typed)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .onSubmit(pairWithTyped)
+            Button("Connect", action: pairWithTyped).disabled(typed.isEmpty)
+        } header: {
+            Text("Not there?")
+        } footer: {
+            Text(
+                "Some networks hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead."
             )
         }
     }
@@ -65,9 +80,16 @@ struct PairingScreen: View {
         }
     }
 
-    private func pairWith(_ name: String) {
+    private func pairWithTyped() {
+        pairWith { [typed] in await tailnetPlace(typed: typed, lookUp: addresses(of:)) }
+    }
+
+    private func pairWith(_ find: @escaping @MainActor () async -> Place?) {
         follow(waitingFor: "Connecting…") { neighbourhood in
-            await pair(withComputerNamed: name, as: UIDevice.current.name, over: neighbourhood)
+            guard let place = await find() else {
+                return .failed("That is not a Tailscale name or address. Is Tailscale on?")
+            }
+            return await pair(withComputerAt: place, as: UIDevice.current.name, over: neighbourhood)
         }
     }
 

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use pasteport::{Devices, Fingerprint, Me, Options, Pairing, Ready};
 
 use super::bonjour::{self, Nearby};
-use super::courier::OverWifi;
+use super::courier::ToDevices;
 use super::doorway::Doorway;
 use super::person::{AtThisComputer, computer_name};
 use super::storage::{self, Identity};
@@ -69,12 +69,15 @@ impl Agent {
         let Some(device) = self.devices.hotkey_goes_to() else {
             return;
         };
-        let courier = OverWifi {
+        let courier = ToDevices {
             identity: Arc::clone(&self.identity),
             nearby: self.nearby.clone(),
         };
         // Sending waits on the network; the event loop must not.
-        std::thread::spawn(move || pasteport::send_clipboard_to(&ThisComputer, &courier, &device));
+        let devices = Arc::clone(&self.devices);
+        std::thread::spawn(move || {
+            pasteport::send_clipboard_to(&ThisComputer, &courier, &devices, &device);
+        });
     }
 }
 

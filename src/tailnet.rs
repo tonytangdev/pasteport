@@ -2,9 +2,17 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 
-/// The address to listen on: this machine's Tailscale address, if it has one.
-///
-/// Listening nowhere else keeps the agent unreachable from the local network.
+/// Paired devices tell each other their Tailscale address in this header: see
+/// `protocol/pairing.md`.
+pub const TAILSCALE_HEADER: &str = "pasteport-tailscale";
+
+/// The address another device says it has, if Tailscale could have assigned it.
+pub(crate) fn told_address(text: &str) -> Option<Ipv4Addr> {
+    let address = text.trim().parse().ok()?;
+    in_tailscale_range(address).then_some(address)
+}
+
+/// This machine's Tailscale address, if it has one.
 pub(crate) fn tailscale_address(
     machine_addresses: impl IntoIterator<Item = IpAddr>,
 ) -> Option<Ipv4Addr> {

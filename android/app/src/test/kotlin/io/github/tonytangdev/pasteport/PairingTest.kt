@@ -4,6 +4,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.UnknownHostException
 import java.security.MessageDigest
 
 /** Pairing with a computer, with a stand-in computer on the other end. */
@@ -26,7 +29,7 @@ class PairingTest {
 
     private fun computerThat(confirms: List<Int>, commitment: String = commitment()): StandInComputer {
         val answers = confirms.iterator()
-        return StandInComputer(TestDevices.macbook) { path, _ ->
+        return StandInComputer(TestDevices.macbook, tailscale = "100.64.0.10") { path, _ ->
             when (path) {
                 "/pair" -> 200 to "$commitment\nmacbook-pro\n"
                 "/pair/reveal" -> 200 to "${theirs.toHexText()}\n"
@@ -36,7 +39,9 @@ class PairingTest {
     }
 
     private fun pairingWith(computer: StandInComputer) =
-        Pairing(TestDevices.phone, computer.address, Me("my-phone", "abc123"), random = { ours }, pause = {})
+        Pairing(TestDevices.phone, computer.address, Me("my-phone", "abc123", "100.64.0.20"), random = {
+            ours
+        }, pause = {})
 
     @After
     fun stopComputers() = started.forEach { it.close() }
@@ -51,7 +56,9 @@ class PairingTest {
 
         assertEquals("macbook-pro", shown.computer)
         val paired = PairedComputer(TestDevices.macbook.fingerprint, "macbook-pro", "c0ffee")
-        assertEquals(PairingStep.Paired(paired), outcome)
+        val away = InetSocketAddress("100.64.0.10", DEVICE_PORT)
+        assertEquals(PairingStep.Paired(paired, computer.address, away), outcome)
+        assertEquals("100.64.0.20", computer.heard.last().tailscale)
         assertEquals("my-phone\nabc123\n", computer.heard.first().body)
     }
 
@@ -77,6 +84,20 @@ class PairingTest {
         val closed = StandInComputer(TestDevices.macbook) { _, _ -> 403 to "" }.also { started += it }
 
         assertTrue((pairingWith(closed).begin() as PairingStep.Failed).reason.contains("Add a device"))
+    }
+
+    @Test
+    fun `a computer is found by its Tailscale name or address and nowhere else`() {
+        fun typed(text: String, vararg leadsTo: String) = tailnetAddress(text) { name ->
+            leadsTo.map { InetAddress.getByName(it) }.also { assertEquals(text.trim(), name) }
+        }
+        val computer = InetSocketAddress("100.64.0.10", DEVICE_PORT)
+
+        assertEquals(computer, typed(" 100.64.0.10 ", "100.64.0.10"))
+        assertEquals(computer, typed("mac.tail1234.ts.net", "192.168.1.10", "100.64.0.10"))
+        assertEquals(null, typed("example.com", "203.0.113.5"))
+        assertEquals(null, tailnetAddress("nobody") { throw UnknownHostException() })
+        assertEquals(null, typed(""))
     }
 
     @Test

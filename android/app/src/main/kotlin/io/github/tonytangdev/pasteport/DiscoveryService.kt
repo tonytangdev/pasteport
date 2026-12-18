@@ -1,9 +1,13 @@
 package io.github.tonytangdev.pasteport
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -11,17 +15,37 @@ import java.util.concurrent.TimeUnit
 /** A computer in sight; [isAdding] while it waits for a new device. */
 class Sighting(val name: String, val address: InetSocketAddress, val isAdding: Boolean)
 
-/** Android's network service discovery: finding computers, and being found by them. */
+/** The networks Android is on: finding computers there, and being found by them. */
 class DiscoveryService(context: Context) : Neighbourhood {
     private val discovery = context.getSystemService(NsdManager::class.java)
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val settings = Settings(context)
 
     override var lastAddress: InetSocketAddress? by settings::lastAddress
+    override var computersAddress: InetSocketAddress? by settings::tailscaleAddress
 
-    override fun find(identifier: String): InetSocketAddress? {
+    override val isOnLocalNetwork: Boolean
+        get() = networks().any { (_, network) ->
+            // A VPN also says what it runs over.
+            !network.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && LOCAL.any(network::hasTransport)
+        }
+
+    // Only a VPN's, since mobile networks also use the addresses Tailscale does.
+    override val ownAddresses: List<InetAddress>
+        get() = networks().filter { (_, network) -> network.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
+            .flatMap { (network, _) -> connectivity.getLinkProperties(network)?.linkAddresses.orEmpty() }
+            .map { it.address }
+
+    // Its replacement reports changes over time, and this has to know now.
+    @Suppress("DEPRECATION")
+    private fun networks(): List<Pair<Network, NetworkCapabilities>> = connectivity.allNetworks.mapNotNull { network ->
+        connectivity.getNetworkCapabilities(network)?.let { network to it }
+    }
+
+    override fun find(identifier: String, patienceMillis: Int): InetSocketAddress? {
         val found = LinkedBlockingQueue<InetSocketAddress>()
         val search = look(only = identifier) { found += it.address }
-        return search.use { found.poll(PATIENCE_SECONDS, TimeUnit.SECONDS) }
+        return search.use { found.poll(patienceMillis.toLong(), TimeUnit.MILLISECONDS) }
     }
 
     /** Reports computers as they come into sight, on any thread, until closed. */
@@ -97,7 +121,7 @@ class DiscoveryService(context: Context) : Neighbourhood {
 
     private companion object {
         const val TYPE = "_pasteport._tcp"
-        const val PATIENCE_SECONDS = 4L
+        val LOCAL = listOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_ETHERNET)
         const val MOST_TRIES = 5
     }
 }

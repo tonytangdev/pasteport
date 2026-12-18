@@ -1,7 +1,9 @@
 //! The devices this computer is paired with, and what it remembers of them.
 
+use std::net::Ipv4Addr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use crate::tailnet::told_address;
 use crate::{Failure, Fingerprint, log_problem};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,6 +13,8 @@ pub struct PairedDevice {
     pub name: String,
     /// What it answers to on the Wi-Fi; none if it can only send.
     pub identifier: Option<String>,
+    /// Where it is when it is not on the Wi-Fi, once it has said so.
+    pub tailscale: Option<Ipv4Addr>,
 }
 
 /// Where the devices are kept between two runs.
@@ -84,6 +88,22 @@ impl Devices {
         });
     }
 
+    /// Keeps the Tailscale address that `device` says it has. Nothing else is
+    /// taken, and the last one stays when it says nothing.
+    pub(crate) fn hear_address(&self, device: &Fingerprint, told: Option<&str>) {
+        let Some(address) = told.and_then(told_address) else {
+            return;
+        };
+        let is_news = self
+            .all()
+            .iter()
+            .any(|d| d.fingerprint == *device && d.tailscale != Some(address));
+        // It comes with every send, which should not write the file every time.
+        if is_news {
+            self.change(|known| known.place(device, address));
+        }
+    }
+
     pub fn forget(&self, fingerprint: &Fingerprint) {
         self.change(|known| {
             known.devices.retain(|d| d.fingerprint != *fingerprint);
@@ -130,15 +150,33 @@ impl Devices {
 }
 
 const WIFI_OFF: &str = "wifi off";
+const TAILSCALE: &str = "tailscale ";
 
 /// One device a line: fingerprint, whether the hotkey sends to it, identifier,
-/// name. The name comes last because it may hold spaces.
+/// name. The name comes last because it may hold spaces. A Tailscale address has
+/// a line of its own, after its device, which older versions skip.
 impl Known {
+    fn place(&mut self, device: &Fingerprint, address: Ipv4Addr) {
+        for known in &mut self.devices {
+            if known.fingerprint == *device {
+                known.tailscale = Some(address);
+            }
+        }
+    }
+
     fn from_text(text: &str) -> Self {
         let mut known = Self::default();
         for line in text.lines() {
             if line == WIFI_OFF {
                 known.wifi_off = true;
+                continue;
+            }
+            if let Some((device, address)) = line
+                .strip_prefix(TAILSCALE)
+                .and_then(|rest| rest.split_once(' '))
+                .and_then(|(d, a)| Fingerprint::from_hex(d).zip(told_address(a)))
+            {
+                known.place(&device, address);
                 continue;
             }
             let mut parts = line.splitn(4, ' ');
@@ -157,6 +195,7 @@ impl Known {
                 fingerprint,
                 name: name.to_owned(),
                 identifier: (identifier != "-").then(|| identifier.to_owned()),
+                tailscale: None,
             });
         }
         known
@@ -177,8 +216,11 @@ impl Known {
                     "-"
                 };
                 let identifier = device.identifier.as_deref().unwrap_or("-");
+                let tailscale = device.tailscale.map_or_else(String::new, |address| {
+                    format!("{TAILSCALE}{} {address}\n", device.fingerprint)
+                });
                 format!(
-                    "{} {hotkey} {identifier} {}\n",
+                    "{} {hotkey} {identifier} {}\n{tailscale}",
                     device.fingerprint, device.name
                 )
             })

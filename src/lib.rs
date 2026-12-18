@@ -1,4 +1,4 @@
-//! pasteport: send a link or a piece of text to this computer over the tailnet.
+//! pasteport: send a link or a piece of text to this computer from a paired device.
 
 mod devices;
 mod identity;
@@ -14,12 +14,15 @@ mod wifi;
 pub use devices::{Devices, Memory, PairedDevice};
 pub use identity::Fingerprint;
 pub use options::Options;
-pub use outgoing::{Courier, Undelivered, send_clipboard_to};
+pub use outgoing::{Courier, Parcel, Receipt, Route, Undelivered, send_clipboard_to};
 pub use pairing::{Me, Pairing, Person};
 pub use receiving::serve;
 pub use receiving_paired::serve_devices;
 pub use starting::Ready;
+pub use tailnet::TAILSCALE_HEADER;
 pub use wifi::{Announcement, admits, announcement, status};
+
+use std::net::IpAddr;
 
 /// What the agent can do to the computer it runs on.
 pub trait Desktop: Send + Sync {
@@ -28,6 +31,8 @@ pub trait Desktop: Send + Sync {
     /// The text on the clipboard; empty when it holds none.
     fn read_text(&self) -> Result<String, Failure>;
     fn notify(&self, message: &str);
+    /// Every address this computer has, on any network.
+    fn addresses(&self) -> Vec<IpAddr>;
 }
 
 /// What the computer could not do.

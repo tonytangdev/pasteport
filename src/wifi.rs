@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use crate::tailnet::in_tailscale_range;
+use crate::tailnet::{in_tailscale_range, tailscale_address};
 use crate::{Devices, Pairing};
 
 /// What this computer says on the local network so that phones find it.
@@ -46,14 +46,24 @@ pub fn admits(devices: &Devices, pairing: &Pairing, address: IpAddr) -> bool {
 
 /// What the menu says first.
 #[must_use]
-pub fn status(devices: &Devices, pairing: &Pairing) -> &'static str {
+pub fn status(
+    devices: &Devices,
+    pairing: &Pairing,
+    my_addresses: impl IntoIterator<Item = IpAddr>,
+) -> String {
     if pairing.is_open() {
-        "Open pasteport on your phone, on the same Wi-Fi"
-    } else if devices.all().is_empty() {
+        // Some networks hide devices from each other: then it has to be typed.
+        let or_type = tailscale_address(my_addresses)
+            .map(|address| format!(", or type {address} there"))
+            .unwrap_or_default();
+        return format!("Open pasteport on your phone, on the same Wi-Fi{or_type}");
+    }
+    if devices.all().is_empty() {
         "No paired devices"
     } else if devices.use_wifi() {
         "Ready"
     } else {
-        "Wi-Fi is off"
+        "Using Tailscale only"
     }
+    .to_owned()
 }

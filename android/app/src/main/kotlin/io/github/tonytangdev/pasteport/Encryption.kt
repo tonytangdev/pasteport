@@ -18,7 +18,7 @@ import javax.net.ssl.X509ExtendedTrustManager
 const val DEVICE_PORT = 7778
 
 private const val TLS = "TLSv1.3"
-private const val PATIENCE_MILLIS = 4000
+const val PATIENCE_MILLIS = 4000
 private const val CALLERS_WAITING = 16
 
 /**
@@ -32,17 +32,21 @@ class Encryption(key: PrivateKey, certificate: X509Certificate) {
         init(arrayOf(OneCertificate(key, certificate)), arrayOf(AnyCertificate()), null)
     }
 
-    /** Nothing has been sent yet when this returns, so there is time to look at [peer]. */
+    /**
+     * Nothing has been sent yet when this returns, so there is time to look at
+     * [peer]. [patienceMillis] is for getting there, not for the reply.
+     */
     @Throws(IOException::class)
-    fun connect(address: InetSocketAddress): SSLSocket {
+    fun connect(address: InetSocketAddress, patienceMillis: Int = PATIENCE_MILLIS): SSLSocket {
         val plain = Socket()
         try {
-            plain.connect(address, PATIENCE_MILLIS)
-            plain.soTimeout = PATIENCE_MILLIS
+            plain.connect(address, patienceMillis)
+            plain.soTimeout = patienceMillis
             val host = address.address.hostAddress
             val socket = context.socketFactory.createSocket(plain, host, address.port, true) as SSLSocket
             socket.enabledProtocols = arrayOf(TLS)
             socket.startHandshake()
+            plain.soTimeout = PATIENCE_MILLIS
             return socket
         } catch (problem: IOException) {
             plain.close()

@@ -7,7 +7,7 @@ use std::time::Duration;
 use axum::serve::Listener;
 use tokio::net::{TcpListener, TcpStream};
 
-use pasteport::{Devices, Fingerprint, Me, Memory, Pairing, Person};
+use pasteport::{Devices, Fingerprint, Me, Memory, Pairing, Person, TAILSCALE_HEADER};
 
 use super::FakeDesktop;
 
@@ -95,7 +95,12 @@ impl Computer {
             Arc::clone(&devices),
         );
         Self {
-            desktop: Arc::default(),
+            desktop: Arc::new(FakeDesktop {
+                addresses: ["192.168.1.10", "100.64.0.10"]
+                    .map(|address| address.parse().unwrap())
+                    .into(),
+                ..Default::default()
+            }),
             person,
             memory,
             devices,
@@ -104,6 +109,19 @@ impl Computer {
     }
 
     pub(crate) async fn hears(&self, phone: Fingerprint, path: &str, body: &str) -> (u16, String) {
+        let (status, body, _) = self.hears_from(phone, None, path, body).await;
+        (status, body)
+    }
+
+    /// A request in which the phone says that its Tailscale address is `at`,
+    /// and what the computer says of its own in return.
+    pub(crate) async fn hears_from(
+        &self,
+        phone: Fingerprint,
+        at: Option<&str>,
+        path: &str,
+        body: &str,
+    ) -> (u16, String, Option<String>) {
         let socket = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address: SocketAddr = socket.local_addr().unwrap();
         tokio::spawn(pasteport::serve_devices(
@@ -113,6 +131,7 @@ impl Computer {
             self.pairing.clone(),
         ));
         let (url, body) = (format!("http://{address}{path}"), body.to_owned());
+        let at = at.map(str::to_owned);
         tokio::task::spawn_blocking(move || {
             let client: ureq::Agent = ureq::Agent::config_builder()
                 .proxy(None)
@@ -120,9 +139,15 @@ impl Computer {
                 .timeout_global(Some(Duration::from_secs(5)))
                 .build()
                 .into();
-            let mut reply = client.post(url).send(body).unwrap();
+            let mut request = client.post(url);
+            if let Some(at) = at {
+                request = request.header(TAILSCALE_HEADER, at);
+            }
+            let mut reply = request.send(body).unwrap();
             let status = reply.status().as_u16();
-            (status, reply.body_mut().read_to_string().unwrap())
+            let told = reply.headers().get(TAILSCALE_HEADER);
+            let told = told.map(|address| address.to_str().unwrap().to_owned());
+            (status, reply.body_mut().read_to_string().unwrap(), told)
         })
         .await
         .unwrap()

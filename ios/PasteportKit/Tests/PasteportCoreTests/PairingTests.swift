@@ -31,7 +31,7 @@ struct PairingTests {
         let commitment = commitment ?? hexFrom(honest)
         let half = hexFrom(theirs)
         let answers = Answers(confirms)
-        return try await StandInComputer(as: macbook) { path in
+        return try await StandInComputer(as: macbook, tailscale: "100.64.0.10") { path in
             switch path {
             case "/pair": (200, "\(commitment)\n\(Self.name)\n")
             case "/pair/reveal": (200, "\(half)\n")
@@ -42,11 +42,13 @@ struct PairingTests {
 
     @Test func `a device confirmed on both screens remembers the computer`() async throws {
         let standIn = try await computer(confirms: [202, 202, 200])
-        let step = await pair(withComputerNamed: Self.name, as: "iPad", over: network(standIn))
+        let step = await pair(withComputerAt: .named(Self.name), as: "iPad", over: network(standIn))
         guard case .compare(let comparison) = step else { return #expect(Bool(false), "no code: \(step)") }
 
-        let outcome = await confirm(comparison, over: network(standIn))
+        let network = network(standIn)
+        let outcome = await confirm(comparison, over: network)
 
+        #expect(network.computersAddress == "100.64.0.10")
         let ours = [UInt8](repeating: 9, count: 32)
         #expect(comparison.code == transcript(macbook.fingerprint, ipad.fingerprint).code(theirs, ours))
         #expect(
@@ -59,14 +61,14 @@ struct PairingTests {
     @Test func `a computer that breaks its commitment is not paired and no code is shown`() async throws {
         let cheating = try await computer(confirms: [200], commitment: String(repeating: "0", count: 64))
 
-        let step = await pair(withComputerNamed: Self.name, as: "iPad", over: network(cheating))
+        let step = await pair(withComputerAt: .named(Self.name), as: "iPad", over: network(cheating))
 
         #expect(step == .failed("Something is wrong with that computer, so nothing was paired"))
     }
 
     @Test func `a refusal on the computer is told to the person here`() async throws {
         let standIn = try await computer(confirms: [202, 403])
-        let step = await pair(withComputerNamed: Self.name, as: "iPad", over: network(standIn))
+        let step = await pair(withComputerAt: .named(Self.name), as: "iPad", over: network(standIn))
         guard case .compare(let comparison) = step else { return #expect(Bool(false), "no code: \(step)") }
 
         let outcome = await confirm(comparison, over: network(standIn))
@@ -76,14 +78,38 @@ struct PairingTests {
 
     @Test func `another computer that takes over while pairing is turned away`() async throws {
         let standIn = try await computer(confirms: [200])
-        let step = await pair(withComputerNamed: Self.name, as: "iPad", over: network(standIn))
+        let step = await pair(withComputerAt: .named(Self.name), as: "iPad", over: network(standIn))
         guard case .compare(let comparison) = step else { return #expect(Bool(false), "no code: \(step)") }
         let impostor = try await StandInComputer(as: Identity(), status: 200, reply: "c0ffee")
 
         let outcome = await confirm(comparison, over: network(impostor))
 
-        #expect(outcome == .failed("Lost your computer. Are both on the same Wi-Fi?"))
+        #expect(outcome == .failed("Lost your computer. Are both on the same Wi-Fi, or on Tailscale?"))
         #expect(await impostor.received.isEmpty)
+    }
+
+    @Test func `a computer is found by its Tailscale name or address and nowhere else`() async {
+        let computer = Place.tailscale("100.64.0.10")
+
+        #expect(await tailnetPlace(typed: " 100.64.0.10 ", lookUp: { [$0] }) == computer)
+        let both = ["192.168.1.10", "100.64.0.10"]
+        #expect(await tailnetPlace(typed: "mac.tail1234.ts.net", lookUp: { _ in both }) == computer)
+        #expect(await tailnetPlace(typed: "example.com", lookUp: { _ in ["203.0.113.5"] }) == nil)
+        #expect(await tailnetPlace(typed: "nobody", lookUp: { _ in [] }) == nil)
+        #expect(await tailnetPlace(typed: " ", lookUp: { [$0] }) == nil)
+    }
+
+    @Test func `a device paired by a typed address stays there until both have confirmed`() async throws {
+        let place = Place.tailscale("100.64.0.10")
+        let standIn = try await computer(confirms: [202, 200])
+        let network = StandInNeighbourhood(identity: ipad, places: [place: standIn.port])
+        let step = await pair(withComputerAt: place, as: "iPad", over: network)
+        guard case .compare(let comparison) = step else { return #expect(Bool(false), "no code: \(step)") }
+
+        guard case .paired = await confirm(comparison, over: network) else {
+            return #expect(Bool(false), "not paired")
+        }
+        #expect(network.computersAddress == "100.64.0.10")
     }
 
     @Test func `every shared example gives the agreed commitment and code`() throws {
