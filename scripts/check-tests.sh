@@ -12,11 +12,12 @@ fail() {
 
 rust_tests=$(git ls-files 'tests/*.rs')
 kotlin_tests=$(git ls-files 'android/app/src/test/*.kt')
+swift_tests=$(git ls-files 'ios/PasteportKit/Tests/*.swift')
 
-found=$(grep -nE '#\[ignore|@Ignore|@Disabled' $rust_tests $kotlin_tests || true)
+found=$(grep -nE '#\[ignore|@Ignore|@Disabled|\.disabled\(' $rust_tests $kotlin_tests $swift_tests || true)
 [ -z "$found" ] || fail "a switched-off test checks nothing; fix it or delete it" "$found"
 
-found=$(grep -nE '(thread::sleep|time::sleep|Thread\.sleep|delay)\(' $rust_tests $kotlin_tests || true)
+found=$(grep -nE '(thread::sleep|time::sleep|Thread\.sleep|Task\.sleep|delay)\(' $rust_tests $kotlin_tests $swift_tests || true)
 [ -z "$found" ] || fail "a test that sleeps is slow and flaky; wait on the thing itself (a reply, a join)" "$found"
 
 # A name says what a person or a device observes, as a sentence.
@@ -36,15 +37,21 @@ found=$(awk '
 ' $kotlin_tests)
 [ -z "$found" ] || fail "name the test as a sentence in backticks about what is observed" "$found"
 
+found=$(awk '
+    /@Test/ { is_test = 1 }
+    is_test && /func / { if ($0 !~ /func `[^`]+ [^`]+ [^`]+ [^`]+`/) print FILENAME ":" FNR ": " $0; is_test = 0 }
+' $swift_tests)
+[ -z "$found" ] || fail "name the test as a sentence in backticks about what is observed" "$found"
+
 # A test that asserts nothing passes whatever the code does.
 found=$(awk '
     function close_test() { if (name != "" && !asserted) print file ":" start ": " name; name = "" }
     FNR == 1 { close_test() }
-    /#\[(tokio::)?test|@Test/ { close_test(); pending = 1; next }
-    pending && /(fn|fun) / { name = $0; sub(/^ */, "", name); file = FILENAME; start = FNR; asserted = 0; pending = 0 }
-    name != "" && /assert/ { asserted = 1 }
+    /#\[(tokio::)?test|@Test/ { close_test(); pending = 1; if ($0 !~ /func /) next }
+    pending && /(fn|fun|func) / { name = $0; sub(/^ */, "", name); file = FILENAME; start = FNR; asserted = 0; pending = 0 }
+    name != "" && /assert|#expect/ { asserted = 1 }
     END { close_test() }
-' $rust_tests $kotlin_tests)
+' $rust_tests $kotlin_tests $swift_tests)
 [ -z "$found" ] || fail "this test asserts nothing, so it cannot fail" "$found"
 
 exit $failed

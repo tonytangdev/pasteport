@@ -48,7 +48,7 @@ def findings(path):
 
 def main():
     tracked = subprocess.run(
-        ["git", "ls-files", "*.rs", "*.kt", "*.kts", "*.sh"],
+        ["git", "ls-files", "*.rs", "*.kt", "*.kts", "*.swift", "*.sh"],
         check=True, capture_output=True, text=True,
     ).stdout.split()
     found = [finding for path in tracked for finding in findings(path)]

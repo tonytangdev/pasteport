@@ -1,8 +1,11 @@
 # The gate. `make check` is what CI runs; a change is done when it passes.
 
-.PHONY: check check-rules check-rust check-deps check-android fix hooks
+# Named one by one, because ios/ also holds what Xcode generates.
+SWIFT_SOURCES = App Share Shared PasteportKit/Package.swift PasteportKit/Sources PasteportKit/Tests
 
-check: check-rules check-rust check-deps check-android
+.PHONY: check check-rules check-rust check-deps check-android check-ios fix hooks
+
+check: check-rules check-rust check-deps check-android check-ios
 
 # Formatting, lints (warnings are errors), docs and tests of the desktop agent.
 check-rust: export RUSTDOCFLAGS = -D warnings
@@ -20,6 +23,17 @@ check-deps:
 # Formatting, code smells, Android lint (warnings are errors), tests and the build of the app.
 check-android:
 	cd android && ./gradlew :app:ktlintCheck :app:detekt :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+
+# Formatting, tests and the build of the iOS app (warnings are errors). Only a
+# Mac can do it; elsewhere CI has the last word.
+check-ios:
+ifeq ($(shell uname),Darwin)
+	cd ios && xcrun swift-format lint --strict --recursive $(SWIFT_SOURCES)
+	cd ios/PasteportKit && swift test -Xswiftc -warnings-as-errors
+	cd ios && xcodebuild -quiet -project Pasteport.xcodeproj -scheme Pasteport -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+else
+	@echo "check-ios skipped: it needs a Mac with Xcode"
+endif
 
 # The rules of AGENTS.md that the language linters cannot see:
 # - privacy: only example tailnet addresses and names in a public repository
@@ -40,6 +54,9 @@ check-rules:
 fix:
 	cargo fmt --all
 	cd android && ./gradlew :app:ktlintFormat
+ifeq ($(shell uname),Darwin)
+	cd ios && xcrun swift-format format --in-place --recursive $(SWIFT_SOURCES)
+endif
 
 # Runs the gate before every commit. Once per clone.
 hooks:

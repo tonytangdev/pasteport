@@ -8,7 +8,9 @@
 # other file in src/ is core.
 # Android app: files named *Activity.kt, *Service.kt, *Receiver.kt and
 # Settings.kt are adapters; every other main source file is core.
-# A new file is therefore core unless its name says otherwise.
+# iOS app: everything in ios/PasteportKit/Sources/PasteportCore/ is core; every
+# other source file is an adapter.
+# A new file is therefore core unless its name or folder says otherwise.
 set -eu
 
 failed=0
@@ -62,5 +64,19 @@ found=$(grep -nE "(^|[^A-Za-z0-9_])($adapter_names)([^A-Za-z0-9_]|\$)" $kotlin_c
 # Tests are plain JVM tests of the core, with stand-ins on real sockets.
 found=$(grep -nE '^import (android|androidx|io\.mockk|org\.mockito|org\.robolectric)\.' $(git ls-files 'android/app/src/test/*.kt') || true)
 [ -z "$found" ] || fail "a test reaches for Android or a mocking library; test the core through its seams with a stand-in" "$found"
+
+# --- iOS app -----------------------------------------------------------------
+
+# The core needs nothing but the language, so even Foundation, which holds the
+# network, the settings and the files, has to come in through a port.
+found=$(grep -nE '^ *(@[A-Za-z_]+ +)*(public +|internal +|package +|private +|fileprivate +)?import ' $(git ls-files 'ios/PasteportKit/Sources/PasteportCore/*.swift') || true)
+[ -z "$found" ] || fail "the iOS core imports something; reach it through a port" "$found"
+
+# A decision tested from here could only be one that sits in an adapter.
+found=$(git ls-files 'ios/*.swift' | grep 'Tests\.swift$' | grep -v '^ios/PasteportKit/Tests/' || true)
+[ -z "$found" ] || fail "a test sits outside ios/PasteportKit/Tests; move the decision into the core and test it there" "$found"
+
+found=$(grep -nE '^ *@testable ' $(git ls-files 'ios/PasteportKit/Tests/*.swift') || true)
+[ -z "$found" ] || fail "a test looks inside the core; go through what it offers the app" "$found"
 
 exit $failed

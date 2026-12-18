@@ -4,7 +4,7 @@
 set -eu
 
 limit=300
-generated='^(Cargo\.lock|LICENSE|android/gradlew|android/gradlew\.bat|android/gradle/wrapper/.*)$'
+generated='^(Cargo\.lock|LICENSE|android/gradlew|android/gradlew\.bat|android/gradle/wrapper/.*|ios/Pasteport\.xcodeproj/project\.pbxproj|.*\.png)$'
 
 too_long=$(git ls-files | grep -vE "$generated" | while read -r file; do
     [ -f "$file" ] || continue

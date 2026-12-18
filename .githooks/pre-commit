@@ -17,3 +17,6 @@ fi
 if touches '^(android/|\.editorconfig$)'; then
     make check-android
 fi
+if touches '^ios/'; then
+    make check-ios
+fi
