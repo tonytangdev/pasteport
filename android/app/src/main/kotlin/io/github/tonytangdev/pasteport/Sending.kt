@@ -16,13 +16,6 @@ interface Neighbourhood : Tailnet {
     fun find(identifier: String, patienceMillis: Int): InetSocketAddress?
 }
 
-private const val PAIR_FIRST = "Open pasteport and pair it with your computer first"
-private const val OUT_OF_REACH =
-    "Could not reach your computer. Is pasteport running there, on the same Wi-Fi or with Tailscale on both?"
-private const val SOMEONE_ELSE =
-    "Nothing was sent: what answered is not the computer you paired with. Pair with your computer again"
-private const val CUT_OFF = "The connection broke. Check on your computer whether it arrived"
-
 /** Less than usual: on somebody else's Wi-Fi this is all spent before Tailscale is tried. */
 private const val LAST_ADDRESS_BEFORE_TAILSCALE_MILLIS = 1000
 private const val SEARCH_BEFORE_TAILSCALE_MILLIS = 2000
@@ -37,11 +30,11 @@ fun sendToComputer(
     encryption: Encryption,
     neighbourhood: Neighbourhood,
 ): Delivery {
-    if (computer == null) return Delivery.Failed(PAIR_FIRST)
-    if (content.isBlank()) return Delivery.Failed("Nothing to send")
+    if (computer == null) return Delivery.Failed(Problem.NOT_PAIRED)
+    if (content.isBlank()) return Delivery.Failed(Problem.NOTHING_TO_SEND)
 
     val parcel = Parcel(computer, content, encryption, neighbourhood.ownAddress)
-    var problem = Delivery.Failed(OUT_OF_REACH)
+    var problem = Problem.OUT_OF_REACH
     for (route in routesTo(computer, neighbourhood)) {
         when (val attempt = parcel.deliver(route)) {
             is Sent -> {
@@ -51,12 +44,12 @@ fun sendToComputer(
             }
 
             // Someone else at the last address only means that addresses have moved on.
-            SomeoneElse -> if (route.kind != Route.Kind.LAST_ADDRESS) problem = Delivery.Failed(SOMEONE_ELSE)
+            SomeoneElse -> if (route.kind != Route.Kind.LAST_ADDRESS) problem = Problem.SOMEONE_ELSE
 
             OutOfReach -> Unit
         }
     }
-    return problem
+    return Delivery.Failed(problem)
 }
 
 private class Route(val kind: Kind, val address: InetSocketAddress, val patienceMillis: Int = PATIENCE_MILLIS) {
@@ -106,17 +99,14 @@ private class Parcel(
                 val reply = it.post("/send", content, ownAddress)
                 Sent(deliveryFor(reply), reply.tailscale)
             } catch (_: IOException) {
-                Sent(Delivery.Failed(CUT_OFF))
+                Sent(Delivery.Failed(Problem.CUT_OFF))
             }
         }
     }
 
     private fun deliveryFor(reply: Reply): Delivery = when (reply.status) {
         HttpURLConnection.HTTP_OK -> if (reply.line(0) == "opened") Delivery.Opened else Delivery.Copied
-
-        HttpURLConnection.HTTP_FORBIDDEN ->
-            Delivery.Failed("Your computer no longer knows this phone. Pair with it again")
-
-        else -> Delivery.Failed("Your computer received it but could not use it")
+        HttpURLConnection.HTTP_FORBIDDEN -> Delivery.Failed(Problem.FORGOTTEN)
+        else -> Delivery.Failed(Problem.UNUSABLE)
     }
 }

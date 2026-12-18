@@ -30,7 +30,7 @@ Build the app, move it to Applications and open it:
 
 Its icon in the menu bar says what it is doing and holds the rest: adding and
 removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
-to, and **Launch at login**. macOS asks once whether it may find devices on the
+to (⌃⌥⌘V in the menu), and **Launch at login**. macOS asks once whether it may find devices on the
 local network; without that, phones cannot find it.
 
 ## Pair
@@ -38,7 +38,7 @@ local network; without that, phones cannot find it.
 1. On the computer, choose **Add a device…** in pasteport's menu. It looks for
    ten minutes, and by itself when nothing is paired yet.
 2. Open pasteport on the phone, on the same Wi-Fi, and tap the computer.
-3. Compare the codes, and confirm on both screens.
+3. Compare the codes, and tap **Same code** on both screens if they are.
 
 The codes differ when somebody sits between the two, so look before confirming. A
 phone is paired with one computer; a computer with any number of phones.
@@ -108,10 +108,12 @@ phone and open it; Android asks once to allow installs from the browser. Open
 pasteport and pair it. After that:
 
 - **Share** a link or text from any app and pick pasteport.
-- **Clipboard**: add the "Clipboard to computer" tile to Quick Settings; one
-  tap sends the phone's clipboard.
+- **Clipboard**: tap **Send the clipboard** in pasteport, or add the "Clipboard to
+  computer" tile to Quick Settings to do it from anywhere.
 
-Either way the phone shows one line saying what the computer did with it.
+A card says what the computer did with it. In the app and on that card, what you
+send is drawn as a yellow parcel: it sits with whoever has it, and between the two
+when the connection broke and nobody can tell.
 
 The app also listens for the computer (port 7778), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only

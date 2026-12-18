@@ -14,6 +14,10 @@ public struct Comparison: Equatable, Sendable {
     let place: Place
 }
 
+/// The person here saw another code than the computer shows.
+public let differentCodes = PairingStep.failed(
+    "Nothing was paired, because the codes were different. Cancel on your computer too, then try again")
+
 private let lost = PairingStep.failed("Lost your computer. Are both on the same Wi-Fi, or on Tailscale?")
 
 /// Starts pairing with the computer at `place`.
@@ -26,7 +30,7 @@ public func pair(
         switch begun.status {
         case 200: break
         case 409: return .failed("Your computer is pairing with another device. Try again in a moment")
-        default: return .failed("Choose “Add a device…” in pasteport’s menu on your computer first")
+        default: return .failed("Choose “Add a device…” in Pasteport’s menu on your computer first")
         }
         // Chosen only now: the computer is bound to its half before it sees this one.
         let ours = neighbourhood.random()

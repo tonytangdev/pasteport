@@ -10,12 +10,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PersistableBundle
+import androidx.core.net.toUri
 import java.io.IOException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
@@ -57,7 +57,8 @@ class ReceiveService :
         )
 
         val listeningNotice = Notification.Builder(this, LISTENING_CHANNEL)
-            .setSmallIcon(R.drawable.ic_send)
+            .setSmallIcon(R.drawable.ic_pasteport)
+            .setColor(getColor(R.color.brand))
             .setContentTitle(getString(R.string.listening_for_your_computer))
             .setOngoing(true)
             .build()
@@ -131,7 +132,7 @@ class ReceiveService :
             arrivalIds.get(),
             Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse(link.address).normalizeScheme(),
+                link.address.toUri().normalizeScheme(),
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -147,7 +148,10 @@ class ReceiveService :
 
     private fun announce(notice: Notification.Builder) {
         getSystemService(NotificationManager::class.java)
-            .notify(arrivalIds.getAndIncrement(), notice.setSmallIcon(R.drawable.ic_send).build())
+            .notify(
+                arrivalIds.getAndIncrement(),
+                notice.setSmallIcon(R.drawable.ic_pasteport).setColor(getColor(R.color.brand)).build(),
+            )
     }
 
     companion object {

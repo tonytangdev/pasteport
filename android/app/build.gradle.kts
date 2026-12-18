@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // A release build is told its version by the tag it is built from; any other
@@ -24,6 +25,19 @@ android {
         targetSdk = 36
         versionCode = releaseVersion?.let(::versionCodeOf) ?: 1
         versionName = releaseVersion ?: "dev"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    buildTypes {
+        release {
+            // Leaves out what the app does not use of Compose, which is most of it.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
     }
 
     // The examples both halves must agree on; the desktop tests read them too.
@@ -54,6 +68,10 @@ val ktlint: Configuration = configurations.create("ktlint")
 val detekt: Configuration = configurations.create("detekt")
 
 dependencies {
+    // The toolkit for the screens, without the Material library: the app has a look of its own.
+    implementation("androidx.activity:activity-compose:1.12.4")
+    implementation("androidx.compose.foundation:foundation:1.11.4")
+
     testImplementation("junit:junit:4.13.2")
 
     ktlint("com.pinterest.ktlint:ktlint-cli:1.8.0") {

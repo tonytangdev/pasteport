@@ -51,7 +51,7 @@ between them, owned by the core.
 | | Core | Port | Adapters |
 |---|---|---|---|
 | Desktop agent | every other file in `src/` | `Desktop`, `Person`, `Memory`, `Courier` | `src/main.rs`, `src/adapters/`; stand-ins in tests |
-| Android app | every other main source file | `Phone`, `Neighbourhood`, `Tailnet` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; stand-ins in tests |
+| Android app | every other main source file | `Phone`, `Neighbourhood`, `Tailnet` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`, `screens/`; stand-ins in tests |
 | iOS app | `ios/PasteportKit/Sources/PasteportCore/` | `Neighbourhood` | every other source file in `ios/`; stand-ins in tests |
 
 A file is core unless its name or folder makes it an adapter, so new code
@@ -120,6 +120,20 @@ adapter: move it into the core, then test it there.
 Verify with tests, not by running the desktop agent: a successful send opens
 the owner's browser or overwrites their clipboard, and an agent may already be
 listening on port 7777.
+
+## Look
+
+The apps draw one picture: the computer and the device as two blocks that plug
+into each other, and what is sent as a yellow parcel. How far apart they are and
+where the parcel is come from what the core says (`Delivery`, `Problem`,
+`Whereabouts`, `PairingStep`). Android draws it in `screens/` with Compose
+Foundation, without Material; iOS in `ios/Shared/Plug/`. Change both together.
+
+- The parcel never shows what was sent.
+- Both answers to the code look the same, so that neither is the one to tap
+  without looking.
+- A screen has to work with the largest text, in the dark, and on a tablet both
+  ways round.
 
 ## Words
 
