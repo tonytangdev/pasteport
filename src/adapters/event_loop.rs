@@ -8,8 +8,8 @@ use tao::event::{Event, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
 use super::agent::{Agent, receive_from_scripts};
-use super::hotkey;
 use super::tray::{Choice, Tray, View};
+use super::{hotkey, network};
 
 /// How soon the menu shows that a phone has paired.
 const WHILE_PAIRING: Duration = Duration::from_secs(1);
@@ -176,10 +176,9 @@ impl Shown {
             }
         }
         self.tray.show(View {
-            status: self
-                .trouble
-                .clone()
-                .unwrap_or_else(|| pasteport::status(devices, pairing).to_owned()),
+            status: self.trouble.clone().unwrap_or_else(|| {
+                pasteport::status(devices, pairing, network::machine_addresses())
+            }),
             about_scripts: self.about_scripts.clone(),
             devices: devices.all(),
             hotkey_goes_to: hotkey_goes_to.map(|device| device.fingerprint),

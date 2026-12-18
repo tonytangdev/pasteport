@@ -1,6 +1,10 @@
 //! The computer the agent runs on: its browser, clipboard and notifications.
 
+use std::net::IpAddr;
+
 use pasteport::{Desktop, Failure};
+
+use super::network;
 
 pub(crate) struct ThisComputer;
 
@@ -39,6 +43,10 @@ impl Desktop for ThisComputer {
                 eprintln!("pasteport: could not show a notification: {reason}");
             }
         });
+    }
+
+    fn addresses(&self) -> Vec<IpAddr> {
+        network::machine_addresses()
     }
 }
 

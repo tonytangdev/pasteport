@@ -7,11 +7,13 @@ use axum::Router;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, State};
 use axum::http::header::ORIGIN;
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::{AppendHeaders, IntoResponse};
 use axum::routing::post;
 use axum::serve::{Listener, ListenerExt};
 
 use crate::pairing::{Progress, Refusal};
-use crate::receiving::{LARGEST_MESSAGE_BYTES, NOT_ALLOWED, Reply, receive};
+use crate::receiving::{LARGEST_MESSAGE_BYTES, NOT_ALLOWED, receive};
+use crate::tailnet::{TAILSCALE_HEADER, tailscale_address};
 use crate::{Desktop, Devices, Fingerprint, Pairing};
 
 /// Anyone on the network can ask to pair, so there is little to read.
@@ -54,16 +56,36 @@ pub async fn serve_devices(
     .await
 }
 
+impl Agent {
+    /// Hears where `device` is when away, which it may say in any request.
+    fn hear_address(&self, device: &Fingerprint, headers: &HeaderMap) {
+        let told = headers.get(TAILSCALE_HEADER).and_then(|v| v.to_str().ok());
+        self.devices.hear_address(device, told);
+    }
+
+    /// Says in return where this computer is. Only for paired devices.
+    fn my_address(&self) -> AppendHeaders<Option<(&'static str, String)>> {
+        let address = tailscale_address(self.desktop.addresses());
+        AppendHeaders(address.map(|address| (TAILSCALE_HEADER, address.to_string())))
+    }
+}
+
 async fn send(
     State(agent): State<Agent>,
     ConnectInfo(sender): ConnectInfo<Fingerprint>,
     headers: HeaderMap,
     body: String,
-) -> Reply {
+) -> impl IntoResponse {
     if !agent.devices.is_paired(&sender) {
-        return NOT_ALLOWED;
+        return NOT_ALLOWED.into_response();
     }
-    receive(agent.desktop.as_ref(), &headers, &body)
+    agent.hear_address(&sender, &headers);
+    let (status, reply) = receive(agent.desktop.as_ref(), &headers, &body);
+    if status == StatusCode::OK {
+        (status, agent.my_address(), reply).into_response()
+    } else {
+        (status, reply).into_response()
+    }
 }
 
 type PairingReply = (StatusCode, String);
@@ -100,14 +122,16 @@ async fn reveal(
 async fn confirm(
     State(agent): State<Agent>,
     ConnectInfo(phone): ConnectInfo<Fingerprint>,
-) -> PairingReply {
+    headers: HeaderMap,
+) -> impl IntoResponse {
     match agent.pairing.confirm(phone) {
-        Ok(Progress::Waiting) => (StatusCode::ACCEPTED, String::new()),
+        Ok(Progress::Waiting) => StatusCode::ACCEPTED.into_response(),
         Ok(Progress::Paired) => {
+            agent.hear_address(&phone, &headers);
             let identifier = &agent.pairing.me().identifier;
-            (StatusCode::OK, format!("{identifier}\n"))
+            (agent.my_address(), format!("{identifier}\n")).into_response()
         }
-        Err(refusal) => refused(&refusal),
+        Err(refusal) => refused(&refusal).into_response(),
     }
 }
 

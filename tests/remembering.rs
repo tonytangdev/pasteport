@@ -19,6 +19,7 @@ fn devices_and_choices_survive_a_restart() {
     let computer = Computer::new();
     let mut tablet = device("Grandma's tablet");
     tablet.identifier = None;
+    tablet.tailscale = Some("100.64.0.20".parse().unwrap());
     computer.devices.remember(tablet.clone());
     computer.devices.remember(device("my-phone"));
     computer.devices.set_wifi(false);
@@ -76,4 +77,17 @@ fn with_wifi_off_only_the_tailnet_can_reach_this_computer() {
     assert!(!admits("192.168.1.20"));
     assert!(admits("100.64.0.20"));
     assert!(!admits("203.0.113.5"));
+}
+
+#[test]
+fn the_menu_says_which_address_to_type_while_a_device_is_being_added() {
+    let computer = Computer::new();
+    let status = |addresses: &[&str]| {
+        let addresses = addresses.iter().map(|a| a.parse().unwrap());
+        pasteport::status(&computer.devices, &computer.pairing, addresses)
+    };
+    computer.pairing.open();
+
+    assert!(status(&["192.168.1.10", "100.64.0.10"]).contains("type 100.64.0.10"));
+    assert!(!status(&["192.168.1.10"]).contains("type"));
 }

@@ -5,6 +5,7 @@
     reason = "a stand-in that cannot do its part should fail the test on the spot"
 )]
 
+use std::collections::VecDeque;
 use std::sync::Mutex;
 
 #[expect(
@@ -12,23 +13,36 @@ use std::sync::Mutex;
     reason = "shared with the other tests, which use the rest of it"
 )]
 mod common;
+use common::computer::Computer;
 use common::{FakeDesktop, device};
 
-use pasteport::{Courier, PairedDevice, Undelivered, send_clipboard_to};
+use pasteport::{Courier, PairedDevice, Parcel, Receipt, Route, Undelivered, send_clipboard_to};
 
-/// A way to the device that always ends the same.
+/// A way to the device where each try ends as the test says.
 struct StandInCourier {
-    ending: Result<u16, Undelivered>,
+    endings: Mutex<VecDeque<Result<u16, Undelivered>>>,
     carried: Mutex<Vec<(String, String)>>,
+    routes: Mutex<Vec<Route>>,
 }
 
 impl Courier for StandInCourier {
-    fn deliver(&self, device: &PairedDevice, content: &str) -> Result<u16, Undelivered> {
-        self.carried
-            .lock()
-            .unwrap()
-            .push((device.name.clone(), content.to_owned()));
-        self.ending
+    fn deliver(&self, parcel: &Parcel<'_>, route: Route) -> Result<Receipt, Undelivered> {
+        self.routes.lock().unwrap().push(route);
+        let parcel = (parcel.device.name.clone(), parcel.content.to_owned());
+        self.carried.lock().unwrap().push(parcel);
+        let status = self.endings.lock().unwrap().pop_front().unwrap()?;
+        Ok(Receipt {
+            status,
+            tailscale: Some("100.64.0.20".into()),
+        })
+    }
+}
+
+fn courier(endings: &[Result<u16, Undelivered>]) -> StandInCourier {
+    StandInCourier {
+        endings: Mutex::new(endings.iter().copied().collect()),
+        carried: Mutex::default(),
+        routes: Mutex::default(),
     }
 }
 
@@ -38,13 +52,92 @@ fn send(clipboard: &str, ending: Result<u16, Undelivered>) -> (Vec<(String, Stri
         clipboard: clipboard.into(),
         ..Default::default()
     };
-    let courier = StandInCourier {
-        ending,
-        carried: Mutex::default(),
-    };
-    send_clipboard_to(&desktop, &courier, &device("my-phone"));
+    let courier = courier(&[ending]);
+    let devices = Computer::new().devices;
+    send_clipboard_to(&desktop, &courier, &devices, &device("my-phone"));
     let carried = courier.carried.into_inner().unwrap();
     (carried, desktop.notifications().concat())
+}
+
+/// How often a phone with a Tailscale address was tried on the Wi-Fi and
+/// there, and what the person was told.
+fn send_away(endings: &[Result<u16, Undelivered>]) -> (usize, usize, String) {
+    let desktop = FakeDesktop {
+        clipboard: "hunter2".into(),
+        ..Default::default()
+    };
+    let courier = courier(endings);
+    let phone = PairedDevice {
+        tailscale: Some("100.64.0.20".parse().unwrap()),
+        ..device("my-phone")
+    };
+    send_clipboard_to(&desktop, &courier, &Computer::new().devices, &phone);
+    let routes = courier.routes.into_inner().unwrap();
+    let nearby = routes
+        .iter()
+        .take_while(|route| matches!(route, Route::Nearby { .. }))
+        .count();
+    let away = routes
+        .iter()
+        .filter(|route| {
+            matches!(route, Route::Tailscale { address, .. }
+                if address.to_string() == "100.64.0.20:7778")
+        })
+        .count();
+    (nearby, away, desktop.notifications().concat())
+}
+
+#[test]
+fn a_phone_that_is_not_nearby_is_reached_over_tailscale() {
+    let (nearby, away, told) = send_away(&[Err(Undelivered::OutOfReach), Ok(200)]);
+
+    assert_eq!((nearby, away), (1, 1));
+    assert_eq!(told, "Sent to my-phone");
+}
+
+#[test]
+fn a_phone_that_is_nearby_is_not_sent_to_over_tailscale() {
+    for (ending, says) in [
+        (Ok(200), "Sent to"),
+        (Ok(403), "Pair them again"),
+        (Err(Undelivered::CutOff), "Check there"),
+    ] {
+        let (nearby, away, told) = send_away(&[ending]);
+
+        assert_eq!((nearby, away), (1, 0));
+        assert!(told.contains(says), "{told}");
+    }
+}
+
+#[test]
+fn someone_else_nearby_does_not_keep_the_phone_from_being_reached() {
+    let someone_else = Err(Undelivered::SomeoneElse);
+
+    let (_, _, told) = send_away(&[someone_else, Ok(200)]);
+    assert_eq!(told, "Sent to my-phone");
+
+    let (_, _, told) = send_away(&[someone_else, Err(Undelivered::OutOfReach)]);
+    assert!(told.starts_with("Nothing was sent"), "{told}");
+}
+
+#[test]
+fn a_phone_that_replies_says_where_it_is_when_away() {
+    let desktop = FakeDesktop {
+        clipboard: "hello".into(),
+        ..Default::default()
+    };
+    let devices = Computer::new().devices;
+    devices.remember(device("my-phone"));
+
+    send_clipboard_to(
+        &desktop,
+        &courier(&[Ok(200)]),
+        &devices,
+        &device("my-phone"),
+    );
+
+    let address = devices.all().first().unwrap().tailscale.unwrap();
+    assert_eq!(address.to_string(), "100.64.0.20");
 }
 
 #[test]
@@ -86,12 +179,10 @@ fn a_clipboard_that_cannot_be_read_is_reported() {
         broken: true,
         ..Default::default()
     };
-    let courier = StandInCourier {
-        ending: Ok(200),
-        carried: Mutex::default(),
-    };
+    let courier = courier(&[Ok(200)]);
+    let devices = Computer::new().devices;
 
-    send_clipboard_to(&desktop, &courier, &device("my-phone"));
+    send_clipboard_to(&desktop, &courier, &devices, &device("my-phone"));
 
     assert!(courier.carried.lock().unwrap().is_empty());
     assert_eq!(desktop.notifications(), ["Could not read the clipboard"]);
