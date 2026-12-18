@@ -1,4 +1,3 @@
-import PasteportAdapters
 import PasteportCore
 import SwiftUI
 
@@ -20,7 +19,7 @@ final class ShareViewController: UIViewController {
         Task {
             let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
             let content = await whatToSend(from: items.flatMap { $0.attachments ?? [] })
-            let delivery = await send(content, to: Settings.computer, over: TailnetOverHTTP())
+            let delivery = await sendToComputer(content)
             result.rootView.message = delivery.message
             AccessibilityNotification.Announcement(delivery.message).post()
             // A failure stays until it is dismissed: it says what to do about it.

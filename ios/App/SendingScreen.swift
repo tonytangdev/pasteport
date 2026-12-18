@@ -1,30 +1,18 @@
-import PasteportAdapters
 import PasteportCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The only screen: enter the computer's address, try it, and send the clipboard.
+/// Sends the clipboard to the paired computer, and tries it.
 struct SendingScreen: View {
-    @State private var address = Settings.computerAddress
+    let computer: PairedComputer
+    let replace: () -> Void
+
     @State private var result = ""
     @State private var isSending = false
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("100.x.y.z or computer-name", text: $address)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                    Button("Save and send a test") { deliver { "Hello from pasteport" } }
-                } header: {
-                    Text("Your computer")
-                } footer: {
-                    Text("Its Tailscale name or address. pasteport must be running there.")
-                }
-
                 Section {
                     // The system's own button: tapping it is the permission to
                     // read the clipboard, so iOS does not ask each time.
@@ -40,6 +28,14 @@ struct SendingScreen: View {
                     Text("Or share a link or text from any app and pick Pasteport.")
                 }
 
+                Section {
+                    LabeledContent("Paired with", value: computer.name)
+                    Button("Send a test") { deliver { "Hello from pasteport" } }
+                    Button("Pair with another computer", action: replace)
+                } header: {
+                    Text("Your computer")
+                }
+
                 if !result.isEmpty {
                     Section { Text(result) }
                 }
@@ -50,11 +46,10 @@ struct SendingScreen: View {
     }
 
     private func deliver(_ content: @escaping @MainActor () async -> String) {
-        Settings.computerAddress = address
         isSending = true
         result = "Sending…"
         Task {
-            result = await send(content(), to: Settings.computer, over: TailnetOverHTTP()).message
+            result = await sendToComputer(content()).message
             isSending = false
             AccessibilityNotification.Announcement(result).post()
         }

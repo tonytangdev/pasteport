@@ -2,19 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- pasteport speaks plain HTTP, which iOS blocks by default. Only the range
-         Tailscale assigns is let through, because Tailscale encrypts it. -->
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSExceptionDomains</key>
-        <dict>
-            <key>100.64.0.0/10</key>
-            <dict>
-                <key>NSExceptionAllowsInsecureHTTPLoads</key>
-                <true/>
-            </dict>
-        </dict>
-    </dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Finds your computer on this Wi-Fi and sends to it.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_pasteport._tcp</string>
+    </array>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionPointIdentifier</key>

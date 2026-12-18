@@ -1,23 +1,23 @@
 /// Sends a link or a piece of text to `computer`.
-public func send(_ content: String, to computer: Computer, over tailnet: some Tailnet) async -> Delivery {
-    guard computer.isChosen else { return .failed("Open pasteport and enter your computer's address first") }
-    guard let location = computer.location else { return .failed("That computer address does not look right") }
+public func send(
+    _ content: String, to computer: PairedComputer?, over neighbourhood: some Neighbourhood
+) async -> Delivery {
+    guard let computer else { return .failed("Open pasteport and pair it with your computer first") }
     guard !content.allSatisfy(\.isWhitespace) else { return .failed("Nothing to send") }
 
-    do {
-        let candidates =
-            if let address = IPv4Address(location.host) { [address] } else {
-                try await tailnet.addresses(of: location.host)
-            }
-        // Plain HTTP is private only inside the tailnet, so nothing is sent
-        // outside it, not even to an address typed by hand.
-        guard let address = candidates.first(where: \.isInTailscaleRange) else {
-            return .failed("That computer is not on your tailnet. Is Tailscale on?")
+    var problem = Undelivered.outOfReach
+    for place in [Place.lastSeen, .named(computer.identifier)] {
+        do {
+            let reply = try await neighbourhood.post(
+                content, path: "/send", to: place, expecting: computer.fingerprint)
+            return delivery(for: reply)
+        } catch {
+            problem = error
         }
-        return delivery(for: try await tailnet.post(content, to: Endpoint(address: address, port: location.port)))
-    } catch {
-        return .failed("Could not reach your computer. Is Tailscale on, and pasteport running there?")
+        // It may have arrived, so it is never sent again: a link would open twice.
+        if problem == .cutOff { break }
     }
+    return .failed(reason(for: problem))
 }
 
 /// Picks what to send when an app offers several things at once. Many share a
@@ -27,10 +27,19 @@ public func whatToSend(links: [String], texts: [String]) -> String {
 }
 
 private func delivery(for reply: Reply) -> Delivery {
-    switch (reply.status, reply.body) {
+    switch (reply.status, reply.line(0)) {
     case (200, "opened"): .opened
     case (200, _): .copied
-    case (403, _): .failed("That computer does not allow this device to send to it")
+    case (403, _): .failed("Your computer no longer knows this device. Pair with it again")
     default: .failed("Your computer received it but could not use it")
+    }
+}
+
+private func reason(for problem: Undelivered) -> String {
+    switch problem {
+    case .outOfReach: "Could not reach your computer. Is it on the same Wi-Fi, with pasteport running?"
+    case .someoneElse:
+        "Nothing was sent: what answered is not the computer you paired with. Pair with your computer again"
+    case .cutOff: "The connection broke. Check on your computer whether it arrived"
     }
 }

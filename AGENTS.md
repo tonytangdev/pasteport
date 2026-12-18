@@ -52,7 +52,7 @@ between them, owned by the core.
 |---|---|---|---|
 | Desktop agent | every other file in `src/` | `Desktop`, `Person`, `Memory`, `Courier` | `src/main.rs`, `src/adapters/`; stand-ins in tests |
 | Android app | every other main source file | `Phone`, `Neighbourhood` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; stand-ins in tests |
-| iOS app | `ios/PasteportKit/Sources/PasteportCore/` | `Tailnet` | every other source file in `ios/`; `StandInTailnet` in tests |
+| iOS app | `ios/PasteportKit/Sources/PasteportCore/` | `Neighbourhood` | every other source file in `ios/`; stand-ins in tests |
 
 A file is core unless its name or folder makes it an adapter, so new code
 lands under the strict rule by default. Looking a device name up is a port too,
@@ -80,8 +80,8 @@ copying it.
 
 ## One protocol, two implementations
 
-The iOS app only sends, and the computer decides what a send means, so it has no
-code for this. Each of the other two has its own code for what a send means. `protocol/sends.txt` is the
+For what a send means, the iOS app has no code: it only sends, and the computer
+decides. Each of the other two has its own code for what a send means. `protocol/sends.txt` is the
 contract: both incoming test suites send every line of it. A change to what
 counts as a link starts with a line there, then both halves until they pass.
 
@@ -97,8 +97,9 @@ Tests go through the agreed seams, with real sockets on localhost:
   `tests/pairing.rs`, `ReceivingTest.kt`). The listener stand-in there lets a test choose which
   address a send comes from.
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
-  `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`).
-- **Starting**: the desktop agent's command line and the address it listens on
+  `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`,
+  `PairingTests.swift`).
+- **Starting**: the desktop agent's command line and the address scripts reach
   (`tests/starting.rs`), which need no socket.
 
 Every test is **behavioural**: it states what a person or a device observes,
