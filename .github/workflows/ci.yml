@@ -79,3 +79,13 @@ jobs:
         with:
           name: android-lint-report
           path: android/app/build/reports/
+
+  ios:
+    name: iOS app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && xcrun swift-format --version
+      - run: make check-ios

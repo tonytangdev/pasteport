@@ -56,4 +56,12 @@ found=$(grep -nE '(disable|ignoreWarnings|abortOnError *= *false|warningsAsError
 found=$(grep -nE '(^import android\.util\.Log|println\(|System\.(out|err)|printStackTrace)' $(git ls-files 'android/app/src/main/*.kt') || true)
 [ -z "$found" ] || fail "the Android app keeps no log; show the person a message instead" "$found"
 
+# Swift: the same, for what turns the compiler's or the formatter's checks off.
+swift=$(git ls-files 'ios/*.swift')
+found=$(without_reason_above '(// swift-format-ignore|@unchecked |nonisolated[(]unsafe[)]|@preconcurrency )' '^ *//' $swift)
+[ -z "$found" ] || fail "a Swift suppression needs a comment on the line above saying why" "$found"
+
+found=$(grep -nE '(^|[^A-Za-z0-9_])(print|debugPrint|NSLog|os_log|Logger)\(' $swift || true)
+[ -z "$found" ] || fail "the iOS app keeps no log; show the person a message instead" "$found"
+
 exit $failed

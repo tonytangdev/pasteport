@@ -11,10 +11,10 @@ hook, once per clone.
 
 When the gate goes red, fix the code. The lint configuration (`[lints]` in
 `Cargo.toml`, `clippy.toml`, `deny.toml`, `android/app/detekt.yml`,
-`android/app/lint.xml`, `.editorconfig`) changes only with a written reason
+`android/app/lint.xml`, `ios/.swift-format`, `.editorconfig`) changes only with a written reason
 beside the change, and a suppression is the narrowest one that works with its
 reason attached: `#[expect(lint, reason = "...")]` in Rust, `@Suppress` plus a
-comment on the line above in Kotlin. Say in your summary which you added and
+comment on the line above in Kotlin; a comment on the line above in Swift. Say in your summary which you added and
 why.
 
 `make check-rules` holds the rest of this file to account where a script can
@@ -40,7 +40,8 @@ The check catches addresses and tailnet names; device names are on you.
 
 What is sent is often a password: it reaches the clipboard and nothing else.
 Logs, notifications and error messages name the site of a link at most. The
-desktop agent logs through `log_problem` only; the Android app keeps no log.
+desktop agent logs through `log_problem` only; the Android and iOS apps keep
+no log.
 
 ## Architecture: hexagonal
 
@@ -51,6 +52,7 @@ between them, owned by the core.
 |---|---|---|---|
 | Desktop agent | every other file in `src/` | `Desktop` | `src/main.rs`, `src/adapters/`; `FakeDesktop` in tests |
 | Android app | every other main source file | `Phone` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; the stand-in phone in tests |
+| iOS app | `ios/PasteportKit/Sources/PasteportCore/` | `Tailnet` | every other source file in `ios/`; `StandInTailnet` in tests |
 
 A file is core unless its name or folder makes it an adapter, so new code
 lands under the strict rule by default. Looking a device name up is a port too,
@@ -70,13 +72,16 @@ the core decides which count.
   or a crate outside the short list in `scripts/check-architecture.sh`.
   Growing that list is the owner's decision.
 
-Known gap: both cores speak HTTP themselves (`axum` and `ureq`; `java.net`),
-which a strict reading puts in adapters. Report a gap you find instead of
+The iOS core imports nothing, not even Foundation.
+
+Known gap: the desktop and Android cores speak HTTP themselves (`axum` and
+`ureq`; `java.net`), which a strict reading puts in adapters. iOS does not. Report a gap you find instead of
 copying it.
 
 ## One protocol, two implementations
 
-Each half has its own code for what a send means. `protocol/sends.txt` is the
+The iOS app only sends, and the computer decides what a send means, so it has no
+code for this. Each of the other two has its own code for what a send means. `protocol/sends.txt` is the
 contract: both incoming test suites send every line of it. A change to what
 counts as a link starts with a line there, then both halves until they pass.
 
@@ -88,7 +93,7 @@ Tests go through the agreed seams, with real sockets on localhost:
   `ReceivingTest.kt`). The listener stand-in there lets a test choose which
   address a send comes from.
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
-  `SendToComputerTest.kt`).
+  `SendToComputerTest.kt`, `SendToComputerTests.swift`).
 - **Starting**: the desktop agent's command line and the address it listens on
   (`tests/options.rs`, `tests/bind.rs`), which need no socket.
 
