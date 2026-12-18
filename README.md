@@ -15,11 +15,23 @@ tailnet can reach each other, and only the ones you name are listened to.
 | Computer | Android | Ctrl+Option+Cmd+V (Ctrl+Alt+Win+V) sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
 
 Status: early. The desktop agent works on macOS and is written to be
-portable, but has not been run on Windows or Linux yet. There is no tray icon
-or launch at login yet. The iOS app only sends: iOS does not let an app keep
+portable, but has not been run on Windows or Linux yet. The iOS app only sends: iOS does not let an app keep
 listening in the background, so a computer cannot send to it.
 
 ## Run
+
+On a Mac, build the app, move it to Applications and open it:
+
+    make mac-app
+    mv target/Pasteport.app /Applications/
+    open /Applications/Pasteport.app --args --allow my-phone --send-to my-phone
+
+Its icon in the menu bar says what it is doing and holds **Launch at login**,
+which starts it with the options it was running with when you ticked it. To
+change them, quit, open it with the new ones, then untick and tick it again.
+
+Elsewhere, or to try it without installing (Linux has no icon, and only macOS
+has launch at login so far):
 
     cargo run -- --allow my-phone --send-to my-phone
 
@@ -31,7 +43,7 @@ text lands on the clipboard and a link arrives as a notification to tap.
 must lead to a tailnet address; an address typed by hand is taken as it is. Only
 allowed devices can make this computer do anything. The agent listens on this
 computer's Tailscale address only (port 7777, change with `--port`), so it is
-not reachable from the local network, and it refuses to start without Tailscale.
+not reachable from the local network, and it waits for Tailscale to connect.
 
 ## Send
 

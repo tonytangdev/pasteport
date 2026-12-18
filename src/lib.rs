@@ -3,12 +3,13 @@
 mod options;
 mod outgoing;
 mod receiving;
+mod starting;
 mod tailnet;
 
 pub use options::Options;
 pub use outgoing::{Device, send_clipboard_to};
 pub use receiving::serve;
-pub use tailnet::tailscale_address;
+pub use starting::Ready;
 
 /// What the agent can do to the computer it runs on.
 pub trait Desktop: Send + Sync {

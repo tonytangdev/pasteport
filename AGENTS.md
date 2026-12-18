@@ -95,7 +95,7 @@ Tests go through the agreed seams, with real sockets on localhost:
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
   `SendToComputerTest.kt`, `SendToComputerTests.swift`).
 - **Starting**: the desktop agent's command line and the address it listens on
-  (`tests/options.rs`, `tests/bind.rs`), which need no socket.
+  (`tests/starting.rs`), which need no socket.
 
 Every test is **behavioural**: it states what a person or a device observes,
 in a name that reads as a sentence, and uses stand-ins, not a mocking library.

@@ -18,13 +18,17 @@ global-hotkey = "0.11.0"
 if-addrs = "0.16.0"
 open = "5.4.5"
 tao = "0.38.0"
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net", "time"] }
 # Plain http only: the tailnet already encrypts, so no TLS stack is built in.
 ureq = { version = "3.6.0", default-features = false }
 url = "2.5.9"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 notify-rust = "4.19.0"
+
+# Its Linux backends need licences that deny.toml does not allow.
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+tray-icon = { version = "0.28.0", default-features = false }
 
 # The lint gate. `make check` and CI turn every warning into an error, so a
 # lint listed here cannot be ignored. To silence one, use
