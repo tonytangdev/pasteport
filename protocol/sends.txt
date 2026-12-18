@@ -1,0 +1,41 @@
+# What counts as a link, agreed between the computer and the phone.
+#
+# Each half has its own parser, so both test suites send every line below and
+# must give the answer it names. A new rule or a found disagreement starts as
+# a line here.
+#
+#   link <site> <content>   the content is one web link; only <site> is announced
+#   text - <content>        the content is copied exactly as it is
+#
+# A message is at most 1 MiB (1048576 bytes) on both.
+
+link example.com https://example.com/article?id=7
+link example.com http://example.com
+link example.com HTTPS://Example.COM/a
+link example.com https://example.com:8443/a
+link example.com https://example.com?q=1
+link example.com https://example.com/a|b?q={x}&r=[1]
+link example.com https://example.com/100%
+link my_site.example.com https://my_site.example.com/
+link xn--mnchen-3ya.example https://münchen.example/
+link [::1] http://[::1]:8080/a
+
+# The site announced is the one the browser goes to, not the one it looks like.
+link evil.example https://example.com@evil.example/login
+link evil.example https://evil.example\@example.com
+
+# A password can look almost like a link, and must not reach the browser.
+text - http:hunter2
+text - https:/hunter2
+text - https:///hunter2
+text - http://
+text - httpfoo
+text - https://example.com:99999/
+
+# Other apps open these; a sender may only ever reach a web page.
+text - file:///etc/passwd
+text - ssh://host
+text - intent://scan/#Intent;scheme=zxing;end
+
+text - https://example.com is the site, the code is 482913
+text - see https://example.com

@@ -6,25 +6,47 @@ import org.junit.Test
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.net.URI
+import java.net.UnknownHostException
 import kotlin.concurrent.thread
 
 /** Receiving from the computer, with a stand-in phone behind the listener. */
 class ReceivingTest {
     private val copied = mutableListOf<String>()
     private val offered = mutableListOf<String>()
+    private val sitesShown = mutableListOf<String>()
+    private var phoneIsBroken = false
     private val phone = object : Phone {
-        override fun copy(text: String) {
-            copied += text
+        override fun copy(text: String): Boolean {
+            if (!phoneIsBroken) copied += text
+            return !phoneIsBroken
         }
-        override fun offerLink(link: String) {
-            offered += link
+
+        override fun offerLink(link: WebLink): Boolean {
+            if (!phoneIsBroken) {
+                offered += link.address
+                sitesShown += link.site
+            }
+            return !phoneIsBroken
         }
     }
-    private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+    private val macbook = InetAddress.getByName("100.64.0.10")
 
-    private fun listen(senderIsAllowed: Boolean = true) {
-        val receiver = Receiver(phone) { senderIsAllowed }
+    /** A real socket on localhost whose callers all seem to come from [sender]. */
+    private var sender = macbook
+    private val socket = object : ServerSocket(0, 50, InetAddress.getLoopbackAddress()) {
+        override fun accept(): Socket {
+            val connection = object : Socket() {
+                override fun getInetAddress(): InetAddress = sender
+            }
+            implAccept(connection)
+            return connection
+        }
+    }
+
+    private fun listen(computer: String = "100.64.0.10", names: Map<String, List<InetAddress>> = emptyMap()) {
+        val receiver = Receiver(phone) { Computer(computer) { names[it] ?: throw UnknownHostException(it) } }
         thread(isDaemon = true) { receiver.serve(socket) }
     }
 
@@ -77,19 +99,68 @@ class ReceivingTest {
     }
 
     @Test
-    fun `only a message that is nothing but a web link is offered as one`() {
+    fun `every shared example is offered or copied as agreed with the computer`() {
         listen()
-        val notWebLinks = listOf(
-            "https://example.com is the site, the code is 482913",
-            "file:///etc/hosts",
-            "intent://scan/#Intent;scheme=zxing;end",
-            "http://",
-        )
+        val examples = checkNotNull(javaClass.getResource("/sends.txt")).readText().lines()
+            .filter { it.isNotEmpty() && !it.startsWith('#') }
 
-        notWebLinks.forEach { send(it) }
+        examples.forEach { example ->
+            val (outcome, site, content) = example.split(' ', limit = 3)
+            val reply = send(content)
 
-        assertEquals(notWebLinks, copied)
-        assertEquals(emptyList<String>(), offered)
+            if (outcome == "link") {
+                assertEquals(example, "offered", reply.body)
+                assertEquals(example, content to site, offered.last() to sitesShown.last())
+            } else {
+                assertEquals(example, "copied", reply.body)
+                assertEquals(example, content, copied.last())
+            }
+        }
+    }
+
+    @Test
+    fun `a link hidden behind control characters is offered clean`() {
+        listen()
+
+        send("\u0001https://example.com/a")
+
+        assertEquals(listOf("https://example.com/a"), offered)
+    }
+
+    @Test
+    fun `the computer is told when the phone could not do it`() {
+        listen()
+        phoneIsBroken = true
+
+        listOf("https://example.com", "482913").forEach { assertEquals(it, 500, send(it).status) }
+    }
+
+    /** Sends a request written by hand and returns the status line; null if the phone hung up. */
+    private fun sendRaw(request: String): String? =
+        Socket(InetAddress.getLoopbackAddress(), socket.localPort).use { raw ->
+            raw.getOutputStream().write(request.toByteArray())
+            raw.shutdownOutput()
+            raw.getInputStream().bufferedReader().readLine()
+        }
+
+    @Test
+    fun `text cut short by a lost connection is not copied`() {
+        listen()
+
+        val status = sendRaw("POST /send HTTP/1.1\r\nContent-Length: 14\r\n\r\nhunter2")
+
+        assertEquals(null, status)
+        assertEquals(emptyList<String>(), copied)
+    }
+
+    @Test
+    fun `a message over one mebibyte is refused and nothing happens`() {
+        listen()
+
+        val status = sendRaw("POST /send HTTP/1.1\r\nContent-Length: 1048577\r\n\r\n")
+
+        assertEquals("HTTP/1.1 413 -", status)
+        assertEquals(emptyList<String>(), copied)
     }
 
     @Test
@@ -103,7 +174,8 @@ class ReceivingTest {
 
     @Test
     fun `a sender that is not the computer is refused and nothing happens`() {
-        listen(senderIsAllowed = false)
+        listen()
+        sender = InetAddress.getByName("100.64.0.30")
 
         val reply = send("https://example.com")
 
@@ -112,20 +184,38 @@ class ReceivingTest {
     }
 
     @Test
+    fun `a computer chosen by name may send from any of its tailnet addresses`() {
+        listen("macbook-pro", mapOf("macbook-pro" to listOf(InetAddress.getByName("192.168.1.10"), macbook)))
+
+        assertEquals(200, send("482913").status)
+    }
+
+    @Test
+    fun `a name that leads outside the tailnet lets nobody in`() {
+        sender = InetAddress.getByName("192.168.1.10")
+        listen("macbook-pro", mapOf("macbook-pro" to listOf(sender)))
+
+        assertEquals(403, send("482913").status)
+        assertEquals(emptyList<String>(), copied)
+    }
+
+    @Test
+    fun `a name nobody knows lets nobody in`() {
+        listen("macbook-pro")
+
+        assertEquals(403, send("482913").status)
+    }
+
+    @Test
     fun `a web page open on the computer cannot send`() {
         listen()
         val content = "https://evil.example/x"
 
         // Written by hand: Java's own client refuses to send an Origin header.
-        val status = java.net.Socket(InetAddress.getLoopbackAddress(), socket.localPort).use { raw ->
-            raw.getOutputStream().write(
-                (
-                    "POST /send HTTP/1.1\r\nHost: phone\r\nOrigin: https://evil.example\r\n" +
-                        "Content-Length: ${content.length}\r\n\r\n$content"
-                    ).toByteArray(),
-            )
-            raw.getInputStream().bufferedReader().readLine()
-        }
+        val status = sendRaw(
+            "POST /send HTTP/1.1\r\nHost: phone\r\nOrigin: https://evil.example\r\n" +
+                "Content-Length: ${content.length}\r\n\r\n$content",
+        )
 
         assertEquals("HTTP/1.1 403 -", status)
         assertEquals(emptyList<String>(), copied + offered)

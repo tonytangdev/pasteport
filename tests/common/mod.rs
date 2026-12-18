@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use pasteport::Desktop;
+use pasteport::{Desktop, Failure};
 
 #[derive(Debug, PartialEq, Clone)]
 pub(crate) enum Call {
@@ -52,23 +52,23 @@ impl FakeDesktop {
 }
 
 impl Desktop for FakeDesktop {
-    fn open_url(&self, url: &str) -> Result<(), String> {
+    fn open_url(&self, url: &str) -> Result<(), Failure> {
         if self.broken {
-            return Err("no browser".into());
+            return Err(Failure::LinkNotOpened);
         }
         self.record(Call::Opened(url.into()));
         Ok(())
     }
-    fn copy_text(&self, text: &str) -> Result<(), String> {
+    fn copy_text(&self, text: &str) -> Result<(), Failure> {
         if self.broken {
-            return Err("no clipboard".into());
+            return Err(Failure::ClipboardOutOfReach);
         }
         self.record(Call::Copied(text.into()));
         Ok(())
     }
-    fn read_text(&self) -> Result<String, String> {
+    fn read_text(&self) -> Result<String, Failure> {
         if self.broken {
-            return Err("no clipboard".into());
+            return Err(Failure::ClipboardNotRead);
         }
         Ok(self.clipboard.clone())
     }

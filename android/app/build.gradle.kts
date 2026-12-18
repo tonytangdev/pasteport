@@ -14,6 +14,9 @@ android {
         versionName = "0.1"
     }
 
+    // The examples both halves must agree on; the desktop tests read them too.
+    sourceSets.getByName("test").resources.directories.add("../../protocol")
+
     lint {
         // The gate: every warning fails the build. To silence a check, list it
         // in app/lint.xml with a written reason. See AGENTS.md.

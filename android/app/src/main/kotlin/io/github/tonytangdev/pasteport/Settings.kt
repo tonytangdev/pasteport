@@ -1,6 +1,7 @@
 package io.github.tonytangdev.pasteport
 
 import android.content.Context
+import java.net.InetAddress
 
 /** The one thing the phone remembers: which computer to send to. */
 class Settings(context: Context) {
@@ -10,6 +11,9 @@ class Settings(context: Context) {
     var computerAddress: String
         get() = preferences.getString(COMPUTER_ADDRESS, "") ?: ""
         set(value) = preferences.edit().putString(COMPUTER_ADDRESS, value.trim()).apply()
+
+    val computer: Computer
+        get() = Computer(computerAddress) { InetAddress.getAllByName(it).toList() }
 
     private companion object {
         const val COMPUTER_ADDRESS = "computer_address"

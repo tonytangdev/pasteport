@@ -2,57 +2,26 @@ package io.github.tonytangdev.pasteport
 
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.Proxy
 import java.net.URI
 
-/** What became of something sent to the computer. */
-sealed interface Delivery {
-    data object Opened : Delivery
-
-    data object Copied : Delivery
-
-    /** [reason] is shown to the sender as it is. */
-    data class Failed(val reason: String) : Delivery
-
-    /** One line to show the person who sent it. */
-    val message: String
-        get() = when (this) {
-            Opened -> "Opened on your computer"
-            Copied -> "Copied to your computer"
-            is Failed -> reason
-        }
-}
-
-private const val DEFAULT_PORT = 7777
 private const val TIMEOUT_MILLIS = 4000
-private val HOST_AND_PORT = Regex("""[A-Za-z0-9.-]+(:\d{1,5})?""")
 
 /**
- * Where to send for a computer given as a tailnet name, an address, or a full link.
- * Null when [address] cannot be a computer.
- */
-fun endpointOf(address: String): String? {
-    val hostAndPort = address.trim()
-        .removePrefix("http://")
-        .substringBefore('/')
-    if (!HOST_AND_PORT.matches(hostAndPort)) return null
-    val withPort = if (':' in hostAndPort) hostAndPort else "$hostAndPort:$DEFAULT_PORT"
-    return "http://$withPort/send"
-}
-
-/** The computer's name or address alone, without port or path. Null when [address] cannot be a computer. */
-fun hostOf(address: String): String? = endpointOf(address)?.let { URI(it).host }
-
-/**
- * Sends a link or a piece of text to the computer at [address].
+ * Sends a link or a piece of text to [computer].
  * Blocks for a few seconds at most; call it off the main thread.
  */
-fun sendToComputer(address: String, content: String): Delivery {
-    if (address.isBlank()) return Delivery.Failed("Open pasteport and enter your computer's address first")
-    val endpoint = endpointOf(address) ?: return Delivery.Failed("That computer address does not look right")
+fun sendToComputer(computer: Computer, content: String): Delivery {
+    if (!computer.isChosen) return Delivery.Failed("Open pasteport and enter your computer's address first")
+    if (!computer.looksRight) return Delivery.Failed("That computer address does not look right")
     if (content.isBlank()) return Delivery.Failed("Nothing to send")
 
     return try {
-        val connection = URI(endpoint).toURL().openConnection() as HttpURLConnection
+        val endpoint = computer.endpoint()
+            ?: return Delivery.Failed("That computer is not on your tailnet. Is Tailscale on?")
+        val url = URI("http://${endpoint.address.hostAddress}:${endpoint.port}/send").toURL()
+        // A proxy set for the web must not see what is sent: it goes device to device.
+        val connection = url.openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = TIMEOUT_MILLIS

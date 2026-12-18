@@ -43,10 +43,10 @@ class SendActivity : Activity() {
     private fun send(content: String) {
         if (sent) return
         sent = true
-        val address = Settings(this).computerAddress
+        val computer = Settings(this).computer
         val appContext = applicationContext
         thread {
-            val delivery = sendToComputer(address, content)
+            val delivery = sendToComputer(computer, content)
             runOnUiThread {
                 Toast.makeText(appContext, delivery.message, Toast.LENGTH_SHORT).show()
                 finish()

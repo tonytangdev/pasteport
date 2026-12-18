@@ -18,8 +18,8 @@ pub struct Device {
 pub fn send_clipboard_to(desktop: &dyn Desktop, device: &Device) {
     let outcome = desktop
         .read_text()
-        .map_err(|reason| {
-            log_problem(&reason);
+        .map_err(|failure| {
+            log_problem(failure);
             "Could not read the clipboard".to_owned()
         })
         .and_then(|content| send(device, &content));
@@ -35,6 +35,8 @@ fn send(device: &Device, content: &str) -> Result<(), String> {
         return Err("Nothing to send: the clipboard is empty".to_owned());
     }
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        // A proxy set for the web must not see what is sent: it goes device to device.
+        .proxy(None)
         .timeout_global(Some(Duration::from_secs(4)))
         .build()
         .into();

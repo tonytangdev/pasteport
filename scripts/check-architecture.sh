@@ -4,7 +4,8 @@
 #   core      decides, and reaches the world only through a port
 #   adapter   touches the operating system, a framework or a UI toolkit
 #
-# Desktop agent: src/main.rs is the adapter; every other file in src/ is core.
+# Desktop agent: src/main.rs and files in src/adapters/ are adapters; every
+# other file in src/ is core.
 # Android app: files named *Activity.kt, *Service.kt, *Receiver.kt and
 # Settings.kt are adapters; every other main source file is core.
 # A new file is therefore core unless its name says otherwise.
@@ -24,7 +25,7 @@ fail() {
 # Growing this list is an architecture decision for the owner, not a fix.
 core_crates='axum|url|ureq'
 
-rust_core=$(git ls-files 'src/*.rs' | grep -v '^src/main\.rs$')
+rust_core=$(git ls-files 'src/*.rs' | grep -vE '^src/(main\.rs$|adapters/)')
 
 # Every other dependency belongs to adapters.
 adapter_crates=$(
@@ -36,6 +37,9 @@ found=$(grep -nE "(^|[^A-Za-z0-9_])($adapter_crates)::" $rust_core | grep -vE '^
 
 found=$(grep -nE '(^|[^A-Za-z0-9_])std::(process|env|fs)([^A-Za-z0-9_]|$)' $rust_core | grep -vE '^[^:]+:[0-9]+: *//' || true)
 [ -z "$found" ] || fail "the core touches the operating system; that is an adapter's job" "$found"
+
+found=$(grep -nE '(^|[^A-Za-z0-9_])adapters([^A-Za-z0-9_]|$)' $rust_core | grep -vE '^[^:]+:[0-9]+: *//' || true)
+[ -z "$found" ] || fail "the core names an adapter; dependencies point inwards" "$found"
 
 # Tests go through the seams in tests/, never around them.
 found=$(grep -nE '#\[(cfg\(test\)|test|tokio::test)' $(git ls-files 'src/*.rs') || true)

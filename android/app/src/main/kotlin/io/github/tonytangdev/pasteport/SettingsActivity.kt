@@ -40,7 +40,7 @@ class SettingsActivity : Activity() {
                 isEnabled = false
                 result.setText(R.string.settings_sending)
                 thread {
-                    val delivery = sendToComputer(settings.computerAddress, "Hello from pasteport")
+                    val delivery = sendToComputer(settings.computer, "Hello from pasteport")
                     runOnUiThread {
                         result.text = delivery.message
                         isEnabled = true

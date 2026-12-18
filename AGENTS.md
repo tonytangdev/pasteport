@@ -49,11 +49,13 @@ between them, owned by the core.
 
 | | Core | Port | Adapters |
 |---|---|---|---|
-| Desktop agent | every file in `src/` except `main.rs` | `Desktop` | `src/main.rs`; `FakeDesktop` in tests |
+| Desktop agent | every other file in `src/` | `Desktop` | `src/main.rs`, `src/adapters/`; `FakeDesktop` in tests |
 | Android app | every other main source file | `Phone` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; the stand-in phone in tests |
 
-A file is core unless its name makes it an adapter, so new code lands under
-the strict rule by default.
+A file is core unless its name or folder makes it an adapter, so new code
+lands under the strict rule by default. Looking a device name up is a port too,
+small enough to be a function: the adapter returns every address it finds, and
+the core decides which count.
 
 - A decision (is this a link, is this sender allowed, what to tell the person)
   lives in the core and is tested there.
@@ -62,21 +64,33 @@ the strict rule by default.
 - A new platform (Windows, iOS) or capability (tray icon, config file, launch
   at login) arrives as a new adapter, or as a new method on a port when the
   core needs something new from the world.
+- A port reports that something failed and which kind of failure it was, never
+  the system's own error text: that can quote what was sent.
 - Dependencies point inwards: the core never names an adapter, `android.*`,
   or a crate outside the short list in `scripts/check-architecture.sh`.
   Growing that list is the owner's decision.
 
-Known gap: the desktop core speaks HTTP itself (`axum`, `ureq`), which a strict
-reading puts in adapters. Report a gap you find instead of copying it.
+Known gap: both cores speak HTTP themselves (`axum` and `ureq`; `java.net`),
+which a strict reading puts in adapters. Report a gap you find instead of
+copying it.
+
+## One protocol, two implementations
+
+Each half has its own code for what a send means. `protocol/sends.txt` is the
+contract: both incoming test suites send every line of it. A change to what
+counts as a link starts with a line there, then both halves until they pass.
 
 ## Tests
 
-Tests go through the two agreed seams, with real sockets on localhost:
+Tests go through the agreed seams, with real sockets on localhost:
 
 - **Incoming**: the HTTP API with a fake behind the port (`tests/send.rs`,
-  `ReceivingTest.kt`).
+  `ReceivingTest.kt`). The listener stand-in there lets a test choose which
+  address a send comes from.
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
   `SendToComputerTest.kt`).
+- **Starting**: the desktop agent's command line and the address it listens on
+  (`tests/options.rs`, `tests/bind.rs`), which need no socket.
 
 Every test is **behavioural**: it states what a person or a device observes,
 in a name that reads as a sentence, and uses stand-ins, not a mocking library.

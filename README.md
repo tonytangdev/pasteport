@@ -25,7 +25,8 @@ launch at login or iOS support yet.
 (Ctrl+Alt+Win+V on Windows) sends this computer's clipboard to. On the phone,
 text lands on the clipboard and a link arrives as a notification to tap.
 
-`--allow` takes a tailnet device name or address and can be repeated. Only
+`--allow` takes a tailnet device name or address and can be repeated. A name
+must lead to a tailnet address; an address typed by hand is taken as it is. Only
 allowed devices can make this computer do anything. The agent listens on this
 computer's Tailscale address only (port 7777, change with `--port`), so it is
 not reachable from the local network, and it refuses to start without Tailscale.
@@ -38,10 +39,13 @@ not reachable from the local network, and it refuses to start without Tailscale.
 | Reply | Meaning |
 |---|---|
 | `200 opened` | The body was a single `http`/`https` link and was opened. |
+| `200 offered` | The same, from a phone: the link is waiting in a notification. |
 | `200 copied` | Anything else; it is on the clipboard. |
 | `400` | The body was empty. |
 | `403` | The sending device is not allowed, or the request came from a web page. |
-| `500` | The computer could not open or copy it. |
+| `404` | Not a `POST` to `/send` (a computer answers `405` to another method). |
+| `413` | The body was larger than 1 MiB. |
+| `500` | The device could not open, offer or copy it. |
 
 Copied text is never shown in the notification, and clipboard managers are
 asked not to keep it, since it is often a password or a code. An opened link is
@@ -53,7 +57,8 @@ announced by its site only.
   carrier networks also use. On such a network with Tailscale off, the agent
   could start on the wrong interface; the allowlist still applies.
 - The phone listens on all its network interfaces, not only Tailscale; it
-  relies on accepting sends only from the computer's tailnet address.
+  relies on accepting sends only from the computer's address. A computer
+  entered by name is only ever recognised by its tailnet addresses.
 - IPv4 only: send to the computer's 100.x address or a name that resolves to it.
 
 ### From Android, with the pasteport app

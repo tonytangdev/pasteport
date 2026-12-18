@@ -1543,13 +1543,11 @@ dependencies = [
  "arboard",
  "axum",
  "global-hotkey",
- "http-body-util",
  "if-addrs",
  "notify-rust",
  "open",
  "tao",
  "tokio",
- "tower",
  "ureq",
  "url",
 ]

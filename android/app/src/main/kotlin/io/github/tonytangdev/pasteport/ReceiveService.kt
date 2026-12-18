@@ -17,9 +17,11 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PersistableBundle
 import java.io.IOException
-import java.net.InetAddress
 import java.net.ServerSocket
-import java.net.UnknownHostException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -66,9 +68,9 @@ class ReceiveService :
 
         thread(name = "pasteport-listener") {
             try {
-                val socket = ServerSocket(PORT)
+                val socket = ServerSocket(DEFAULT_PORT)
                 listening = socket
-                Receiver(this, ::isTheComputer).serve(socket)
+                Receiver(this) { Settings(this).computer }.serve(socket)
             } catch (_: IOException) {
                 // The port is taken; nothing can arrive, so stop pretending to listen.
                 stopSelf()
@@ -85,46 +87,52 @@ class ReceiveService :
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    /** Only the computer this phone sends to may send to it. */
-    private fun isTheComputer(sender: InetAddress): Boolean {
-        val computer = hostOf(Settings(this).computerAddress) ?: return false
-        return try {
-            InetAddress.getAllByName(computer).any { it == sender }
-        } catch (_: UnknownHostException) {
-            false
-        }
-    }
-
-    override fun copy(text: String) {
+    override fun copy(text: String): Boolean {
         val clip = ClipData.newPlainText(getString(R.string.from_your_computer), text).apply {
             // Often a password or a code: keep it out of the clipboard preview.
             description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
         }
-        mainThread.post {
+        val copying = FutureTask {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        }
+        mainThread.post(copying)
+        try {
+            copying.get(COPY_PATIENCE_MILLIS, TimeUnit.MILLISECONDS)
+        } catch (_: ExecutionException) {
+            // Android refuses some texts, such as one too large to hand over.
+            return false
+        } catch (_: TimeoutException) {
+            copying.cancel(false)
+            return false
         }
         announce(
             Notification.Builder(this, ARRIVALS_CHANNEL)
                 .setContentTitle(getString(R.string.copied_from_your_computer))
                 .setTimeoutAfter(COPIED_NOTICE_MILLIS),
         )
+        return true
     }
 
-    override fun offerLink(link: String) {
+    override fun offerLink(link: WebLink): Boolean {
+        // Without its notification the link would be lost without a word.
+        if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return false
         val open = PendingIntent.getActivity(
             this,
             arrivalIds.get(),
-            Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse(link.address).normalizeScheme(),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         announce(
             Notification.Builder(this, ARRIVALS_CHANNEL)
                 .setContentTitle(getString(R.string.link_from_your_computer))
-                // Only the site: the rest of a link can carry a sign-in token.
-                .setContentText(Uri.parse(link).host)
+                .setContentText(link.site)
                 .setContentIntent(open)
                 .setAutoCancel(true),
         )
+        return true
     }
 
     private fun announce(notice: Notification.Builder) {
@@ -133,11 +141,13 @@ class ReceiveService :
     }
 
     companion object {
-        const val PORT = 7777
         private const val LISTENING_CHANNEL = "listening"
         private const val ARRIVALS_CHANNEL = "arrivals"
         private const val LISTENING_ID = 1
         private const val FIRST_ARRIVAL_ID = 100
+
+        /** Shorter than the computer waits for the reply. */
+        private const val COPY_PATIENCE_MILLIS = 2000L
         private const val COPIED_NOTICE_MILLIS = 4000L
         private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
