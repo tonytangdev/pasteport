@@ -163,7 +163,9 @@ class SettingsActivity : ComponentActivity() {
     private fun send(computer: PairedComputer, content: String) {
         stage = Stage.Paired(computer, isSending = true)
         thread {
-            val delivery = sendToComputer(computer, content, Settings(this).encryption, DiscoveryService(this))
+            val delivery = sendVisibly {
+                sendToComputer(computer, content, Settings(this).encryption, DiscoveryService(this))
+            }
             runOnUiThread { stage = Stage.Paired(computer, delivery = delivery) }
         }
     }

@@ -93,8 +93,13 @@ private fun Density.middleOf(place: ParcelPlace, blocks: Blocks, room: Room, gap
     return when (place) {
         ParcelPlace.HERE -> Offset(blocks.deviceAt.x.toFloat(), blocks.deviceAt.y.toFloat()) + inCorner
 
-        ParcelPlace.AT_THE_COMPUTER ->
-            Offset(blocks.computerAt.x.toFloat(), blocks.computerAt.y.toFloat()) + inCorner
+        ParcelPlace.LEAVING ->
+            Offset(
+                blocks.deviceAt.x + blocks.device.width / 2f,
+                blocks.deviceAt.y + blocks.device.height * AT_THE_BUTTON,
+            )
+
+        ParcelPlace.AT_THE_COMPUTER -> beforeDevice(InTheComputer.toPx() * room.scale)
 
         ParcelPlace.ON_ITS_WAY -> beforeDevice(InTheSocket.toPx() * room.scale)
 
@@ -103,4 +108,8 @@ private fun Density.middleOf(place: ParcelPlace, blocks: Blocks, room: Room, gap
 }
 
 private val CodeMargin = 24.dp
-private val InTheSocket = 12.dp
+
+/** How far down the device the button is, which is what the paper comes out of. */
+private const val AT_THE_BUTTON = 0.37f
+private val InTheSocket = 8.dp
+private val InTheComputer = 64.dp

@@ -25,7 +25,7 @@ struct Plug<Computer: View, Device: View>: View {
                     if room.isWide { sideBySide(room) } else { stacked(room) }
                 }
                 .overlayPreferenceValue(ParcelSpot.self) { spot in
-                    if let spot { ParcelView(spot: spot) }
+                    if let spot, let parcel { ParcelView(spot: spot, place: parcel) }
                 }
                 .padding(room.margin)
                 .frame(maxWidth: .infinity, minHeight: screen.size.height)
@@ -35,7 +35,7 @@ struct Plug<Computer: View, Device: View>: View {
         }
         .background(Color.ground.ignoresSafeArea())
         .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2), value: fit)
-        .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.2), value: parcel)
+        .animation(reduceMotion || parcel == .leaving ? nil : .easeInOut(duration: 0.4), value: parcel)
     }
 
     private func stacked(_ room: Room) -> some View {
@@ -79,7 +79,6 @@ struct Plug<Computer: View, Device: View>: View {
 
     private func computerBlock(_ room: Room) -> some View {
         VStack(alignment: .leading, spacing: 6 * room.scale) {
-            if parcel == .atTheComputer { ParcelSlot(scale: room.scale).padding(.bottom, 6) }
             computer
         }
         .foregroundStyle(computerLook == .missing ? Color.ink : .white)
@@ -110,14 +109,31 @@ struct Plug<Computer: View, Device: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(DeviceShape(room: room).fill(Color.deviceBlock))
         .overlay(alignment: room.isWide ? .leading : .top) {
-            if parcel == .onItsWay || parcel == .between {
-                let distance = parcel == .between ? (gap + DeviceShape.plugLength) / 2 : 12
-                // Both measured to its middle, from the edge the plug is on.
+            if let distance {
+                // Measured to its middle, from the edge the plug is on.
                 let slot = ParcelSlot(scale: room.scale)
                 slot.offset(
                     x: room.isWide ? -distance * room.scale - slot.width / 2 : 0,
                     y: room.isWide ? 0 : -distance * room.scale - slot.height / 2)
             }
+        }
+        .overlay {
+            if parcel == .leaving {
+                GeometryReader { block in
+                    // Where the button is, which is what the paper comes out of.
+                    ParcelSlot(scale: room.scale).position(x: block.size.width / 2, y: block.size.height * 0.44)
+                }
+            }
+        }
+    }
+
+    /// How far the paper is from the device, on the line between the two.
+    private var distance: CGFloat? {
+        switch parcel {
+        case .onItsWay: 8
+        case .between: (gap + DeviceShape.plugLength) / 2
+        case .atTheComputer: 64
+        case .here, .leaving, nil: nil
         }
     }
 }

@@ -18,8 +18,7 @@ final class ShareViewController: UIViewController {
 
         Task {
             let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-            let content = await whatToSend(from: items.flatMap { $0.attachments ?? [] })
-            let delivery = await sendToComputer(content)
+            let delivery = await sendVisibly { await whatToSend(from: items.flatMap { $0.attachments ?? [] }) }
             result.rootView.delivery = delivery
             AccessibilityNotification.Announcement(delivery.message).post()
             // A failure stays until it is dismissed: it says what to do about it.
@@ -37,6 +36,7 @@ final class ShareViewController: UIViewController {
 struct ShareResult: View {
     var delivery: Delivery?
     let done: () -> Void
+    @State private var hasLeft = false
 
     init(done: @escaping () -> Void) {
         self.done = done
@@ -45,9 +45,9 @@ struct ShareResult: View {
     var body: some View {
         Plug(
             fit: Fit(after: delivery), computerLook: ComputerLook(after: delivery),
-            parcel: delivery.map(ParcelPlace.init(after:)) ?? .onItsWay
+            parcel: delivery.map(ParcelPlace.init(after:)) ?? (hasLeft ? .onItsWay : .leaving)
         ) {
-            Text(isThere ? delivery?.title ?? "" : Settings.computer?.name ?? "Your computer").font(.title2.bold())
+            ComputerSays(name: Settings.computer?.name ?? "Your computer", delivery: delivery)
         } device: {
             if let delivery {
                 if !isThere { Text(delivery.title).font(.title2.bold()) }
@@ -57,6 +57,10 @@ struct ShareResult: View {
             }
             Spacer(minLength: 0)
             Button("Done", action: done).buttonStyle(.block)
+        }
+        .task {
+            try? await Task.sleep(for: Journey.start)
+            hasLeft = true
         }
     }
 

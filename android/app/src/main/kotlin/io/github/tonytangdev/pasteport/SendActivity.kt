@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -60,8 +61,9 @@ class SendActivity : ComponentActivity() {
         val appContext = applicationContext
         thread {
             val settings = Settings(appContext)
-            val outcome =
+            val outcome = sendVisibly {
                 sendToComputer(settings.computer, content, settings.encryption, DiscoveryService(appContext))
+            }
             runOnUiThread {
                 delivery = outcome
                 // Whoever put the card away early still has to know how it went.
@@ -84,6 +86,20 @@ class SendActivity : ComponentActivity() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
+
+/**
+ * Takes long enough for the person to see it. A computer nearby answers before
+ * anybody could see that something was sent.
+ */
+internal fun sendVisibly(send: () -> Delivery): Delivery {
+    val start = SystemClock.elapsedRealtime()
+    val delivery = send()
+    val rest = LEAST_JOURNEY_MILLIS - (SystemClock.elapsedRealtime() - start)
+    if (rest > 0) Thread.sleep(rest)
+    return delivery
+}
+
+private const val LEAST_JOURNEY_MILLIS = 800L
 
 /** Works only while the window has focus. */
 internal fun Activity.clipboardText(): String {

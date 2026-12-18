@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -54,11 +55,14 @@ internal fun SendCard(computer: String, delivery: Delivery?, onPair: () -> Unit,
                 room = room,
                 fit = fitAfter(delivery),
                 look = lookAfter(delivery),
-                parcel = if (delivery == null) ParcelPlace.ON_ITS_WAY else parcelAfter(delivery),
+                parcel = parcelNow(isSending = delivery == null, delivery),
                 computer = { ComputerAfter(computer, delivery) },
                 device = {
                     if (delivery == null) {
-                        Words(stringResource(R.string.sending), size = Size.TITLE)
+                        // As high as the button that takes its place, so that the card does not jump.
+                        Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.CenterStart) {
+                            Words(stringResource(R.string.sending), size = Size.TITLE)
+                        }
                     } else {
                         ProblemWith(delivery)
                         if (delivery is Delivery.Failed && delivery.problem.needsPairing) {

@@ -124,12 +124,13 @@ listening on port 7777.
 ## Look
 
 The apps draw one picture: the computer and the device as two blocks that plug
-into each other, and what is sent as a yellow parcel. How far apart they are and
+into each other, and what is sent as a sheet of paper. How far apart they are and
 where the parcel is come from what the core says (`Delivery`, `Problem`,
 `Whereabouts`, `PairingStep`). Android draws it in `screens/` with Compose
 Foundation, without Material; iOS in `ios/Shared/Plug/`. Change both together.
 
-- The parcel never shows what was sent.
+- The paper never shows what was sent, and is never see-through.
+- What moves starts where the person tapped, and crosses no text.
 - Both answers to the code look the same, so that neither is the one to tap
   without looking.
 - A screen has to work with the largest text, in the dark, and on a tablet both

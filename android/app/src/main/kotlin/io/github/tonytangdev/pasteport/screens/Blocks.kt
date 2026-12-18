@@ -3,22 +3,21 @@ package io.github.tonytangdev.pasteport.screens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -37,8 +36,18 @@ internal enum class Fit(val gap: Dp) { APART(84.dp), HALFWAY(18.dp), PLUGGED_IN(
 
 internal enum class ComputerLook { THERE, MISSING, WRONG }
 
-/** Where the parcel is drawn. It stands for what was sent and never shows it. */
-internal enum class ParcelPlace { HERE, ON_ITS_WAY, BETWEEN, AT_THE_COMPUTER }
+/**
+ * Where the sheet of paper is that stands for what was sent. It never shows it.
+ * It grows as it leaves the button and shrinks into the computer. Never
+ * see-through: over the blocks that gives colours that mean nothing.
+ */
+internal enum class ParcelPlace(val size: Float) {
+    HERE(1f),
+    LEAVING(0.2f),
+    ON_ITS_WAY(1f),
+    BETWEEN(1f),
+    AT_THE_COMPUTER(0f),
+}
 
 /**
  * The one picture of the app: the computer and this device as two blocks. How
@@ -59,7 +68,12 @@ internal fun Blocks(
     val gap = animateDpAsState(fit.gap * room.scale, spring(DAMPING, Spring.StiffnessMediumLow), label = "gap")
     // How much the parcel is in each place; in two at once while it travels.
     val presence = ParcelPlace.entries.associateWith {
-        animateFloatAsState(if (it == parcel) 1f else 0f, label = it.name)
+        animateFloatAsState(
+            if (it == parcel) 1f else 0f,
+            // It starts at the button, wherever the one before it went.
+            if (parcel == ParcelPlace.LEAVING) snap() else tween(TRAVEL_MILLIS),
+            label = it.name,
+        )
     }
     BlocksLayout(
         room = room,
@@ -67,22 +81,18 @@ internal fun Blocks(
         gap = { gap.value },
         presence = { presence.getValue(it).value },
         modifier = modifier,
-        computer = { ComputerSide(look, hasParcel = parcel == ParcelPlace.AT_THE_COMPUTER, computer) },
+        computer = { ComputerSide(look, computer) },
         code = { if (code != null) Code(code) },
         device = { DeviceSide(hasParcel = parcel == ParcelPlace.HERE, device) },
         parcel = {
-            Box(
-                Modifier
-                    .size(ParcelWidth * room.scale, ParcelHeight * room.scale)
-                    .alpha(presence.values.sumOf { it.value.toDouble() }.toFloat().coerceIn(0f, 1f))
-                    .background(ParcelYellow, RoundedCornerShape(30)),
-            )
+            val size = presence.entries.sumOf { (place, share) -> (place.size * share.value).toDouble() }
+            Paper(isLost = parcel == ParcelPlace.BETWEEN, Modifier.scale(size.toFloat()))
         },
     )
 }
 
 @Composable
-private fun ComputerSide(look: ComputerLook, hasParcel: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun ComputerSide(look: ComputerLook, content: @Composable ColumnScope.() -> Unit) {
     val room = LocalRoom.current
     val shape = computerShape(room)
     val colors = palette
@@ -100,7 +110,7 @@ private fun ComputerSide(look: ComputerLook, hasParcel: Boolean, content: @Compo
     val socket = 28.dp * room.scale
     val beside = if (room.isWide) Modifier.padding(end = socket) else Modifier.padding(bottom = socket)
     CompositionLocalProvider(LocalInk provides if (look == ComputerLook.MISSING) colors.ink else Color.White) {
-        Block(drawn.padding(BlockPadding * room.scale).then(beside), hasParcel, 6.dp, content)
+        Block(drawn.padding(BlockPadding * room.scale).then(beside), hasParcel = false, 6.dp, content)
     }
 }
 
@@ -142,7 +152,6 @@ private fun Code(code: String) {
 }
 
 internal val BlockPadding = 24.dp
-internal val ParcelWidth = 58.dp
-internal val ParcelHeight = 38.dp
+private const val TRAVEL_MILLIS = 400
 private const val DAMPING = 0.75f
 private const val GROUP = 3

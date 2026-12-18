@@ -21,7 +21,6 @@ internal class Palette(val ground: Color, val ink: Color, val quietInk: Color, v
 // The same by day and by night.
 internal val DeviceBlock = Color(0xFF2A62DD)
 internal val WrongComputer = Color(0xFFA3262A)
-internal val ParcelYellow = Color(0xFFFFCF33)
 internal val OnButton = Color(0xFF1B4FC4)
 internal val OnField = Color(0xFF131C33)
 

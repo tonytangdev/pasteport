@@ -112,8 +112,9 @@ pasteport and pair it. After that:
   computer" tile to Quick Settings to do it from anywhere.
 
 A card says what the computer did with it. In the app and on that card, what you
-send is drawn as a yellow parcel: it sits with whoever has it, and between the two
-when the connection broke and nobody can tell.
+send is drawn as a sheet of paper: it goes into the computer when it arrives, stays
+on the phone when it does not, and stops between the two when the connection broke
+and nobody can tell.
 
 The app also listens for the computer (port 7778), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only
