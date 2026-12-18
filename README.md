@@ -104,7 +104,7 @@ Send the clipboard:
 
 ## Develop
 
-    make check    # everything CI runs: formatting, lints, dependency policy, tests, the Android build
+    make check    # everything CI runs: repository rules, formatting, lints, dependency policy, tests, the Android build
     make fix      # apply formatting
     make hooks    # run the checks before every commit (once per clone)
 

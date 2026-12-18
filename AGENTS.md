@@ -14,7 +14,13 @@ When the gate goes red, fix the code. The lint configuration (`[lints]` in
 `android/app/lint.xml`, `.editorconfig`) changes only with a written reason
 beside the change, and a suppression is the narrowest one that works with its
 reason attached: `#[expect(lint, reason = "...")]` in Rust, `@Suppress` plus a
-comment in Kotlin. Say in your summary which you added and why.
+comment on the line above in Kotlin. Say in your summary which you added and
+why.
+
+`make check-rules` holds the rest of this file to account where a script can:
+`scripts/check-privacy.sh`, `scripts/check-architecture.sh` and
+`scripts/check-suppressions.sh`. Their messages say what to do. What follows is
+the judgement they cannot make.
 
 ## Privacy
 
@@ -23,11 +29,11 @@ and commit messages is one of the examples: `100.64.0.10` for the computer,
 `100.64.0.20` for the phone, other devices in `100.64.0.x`, `my-phone`,
 `macbook-pro`, `mac.tail1234.ts.net`. Values read from the machine you run on
 (`tailscale status`, hostnames, home paths) stay out of every file.
-`make check-privacy` catches addresses and tailnet names; device names are on
-you.
+The check catches addresses and tailnet names; device names are on you.
 
 What is sent is often a password: it reaches the clipboard and nothing else.
-Logs, notifications and error messages name the site of a link at most.
+Logs, notifications and error messages name the site of a link at most. The
+desktop agent logs through `log_problem` only; the Android app keeps no log.
 
 ## Architecture: hexagonal
 
@@ -36,8 +42,11 @@ between them, owned by the core.
 
 | | Core | Port | Adapters |
 |---|---|---|---|
-| Desktop agent | `src/lib.rs`, `src/outgoing.rs` | `Desktop` | `ThisComputer` in `src/main.rs`; `FakeDesktop` in tests |
-| Android app | `Sending.kt`, `Receiving.kt` | `Phone` | `ReceiveService`; the stand-in phone in tests |
+| Desktop agent | every file in `src/` except `main.rs` | `Desktop` | `src/main.rs`; `FakeDesktop` in tests |
+| Android app | every other main source file | `Phone` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; the stand-in phone in tests |
+
+A file is core unless its name makes it an adapter, so new code lands under
+the strict rule by default.
 
 - A decision (is this a link, is this sender allowed, what to tell the person)
   lives in the core and is tested there.
@@ -46,11 +55,12 @@ between them, owned by the core.
 - A new platform (Windows, iOS) or capability (tray icon, config file, launch
   at login) arrives as a new adapter, or as a new method on a port when the
   core needs something new from the world.
-- Dependencies point inwards: the core never imports an adapter, `android.*`,
-  or a windowing, clipboard or notification crate.
+- Dependencies point inwards: the core never names an adapter, `android.*`,
+  or a crate outside the short list in `scripts/check-architecture.sh`.
+  Growing that list is the owner's decision.
 
-The code predates this rule in places. Follow the rule in what you write, and
-report a gap you find instead of copying it.
+Known gap: the desktop core speaks HTTP itself (`axum`, `ureq`), which a strict
+reading puts in adapters. Report a gap you find instead of copying it.
 
 ## Tests
 
@@ -62,8 +72,9 @@ Tests go through the two agreed seams, with real sockets on localhost:
   `SendToComputerTest.kt`).
 
 A test states what a person or a device observes, in a name that reads as a
-sentence. Behaviour that the seams cannot reach is a sign that a decision sits
-in an adapter: move it into the core, then test it there.
+sentence, and uses stand-ins, not a mocking library. Behaviour that the seams
+cannot reach is a sign that a decision sits in an adapter: move it into the
+core, then test it there.
 
 ## Safety on the owner's machine
 

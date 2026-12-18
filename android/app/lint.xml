@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Every Android lint warning fails the build (see build.gradle.kts). A check
-     is switched off here only with the reason written next to it. -->
+     is switched off here only under its own comment saying why;
+     scripts/check-suppressions.sh holds this file to that. -->
 <lint>
-    <!-- These four fire when Google or Gradle publishes something new, not
-         when the code changes, so they would turn an unrelated commit red.
-         Upgrades are made on purpose, and a new target SDK only after a run
-         on a real phone. -->
+    <!-- Fires when Google publishes a new Android, not when the code changes.
+         A new target SDK changes behaviour, so it waits for a run on a real phone. -->
     <issue id="OldTargetApi" severity="ignore" />
+    <!-- Fires when a newer compileSdk or library is published; upgrades are made on purpose. -->
     <issue id="GradleDependency" severity="ignore" />
+    <!-- Same, for libraries lint looks up online. -->
     <issue id="NewerVersionAvailable" severity="ignore" />
+    <!-- Same, for Gradle and the Android Gradle plugin. -->
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
 </lint>

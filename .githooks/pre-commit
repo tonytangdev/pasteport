@@ -7,7 +7,7 @@ staged=$(git diff --cached --name-only --diff-filter=ACMR)
 [ -n "$staged" ] || exit 0
 touches() { printf '%s\n' "$staged" | grep -qE "$1"; }
 
-make check-privacy
+make check-rules
 if touches '^(src/|tests/|Cargo\.|clippy\.toml$|rustfmt\.toml$|rust-toolchain\.toml$)'; then
     make check-rust
 fi

@@ -20,6 +20,7 @@ class ClipboardTileService : TileService() {
                 ),
             )
         } else {
+            // Before Android 14 this is the only way for a tile to open an activity.
             @Suppress("DEPRECATION")
             @SuppressLint("StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)

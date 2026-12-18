@@ -1,8 +1,8 @@
 # The gate. `make check` is what CI runs; a change is done when it passes.
 
-.PHONY: check check-rust check-deps check-android check-privacy fix hooks
+.PHONY: check check-rules check-rust check-deps check-android fix hooks
 
-check: check-privacy check-rust check-deps check-android
+check: check-rules check-rust check-deps check-android
 
 # Formatting, lints (warnings are errors), docs and tests of the desktop agent.
 check-rust: export RUSTDOCFLAGS = -D warnings
@@ -21,9 +21,14 @@ check-deps:
 check-android:
 	cd android && ./gradlew :app:ktlintCheck :app:detekt :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
-# Nothing personal in a public repository: only example tailnet addresses and names.
-check-privacy:
+# The rules of AGENTS.md that the language linters cannot see:
+# - privacy: only example tailnet addresses and names in a public repository
+# - architecture: the hexagonal rule and the test seams
+# - suppressions: no check switched off without a written reason
+check-rules:
 	sh scripts/check-privacy.sh
+	sh scripts/check-architecture.sh
+	sh scripts/check-suppressions.sh
 
 # Applies the formatting that the checks demand.
 fix:

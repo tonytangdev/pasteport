@@ -1547,7 +1547,6 @@ dependencies = [
  "if-addrs",
  "notify-rust",
  "open",
- "serde",
  "tao",
  "tokio",
  "tower",
