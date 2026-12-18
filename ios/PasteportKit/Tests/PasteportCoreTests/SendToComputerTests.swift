@@ -1,27 +1,41 @@
+import PasteportAdapters
 import PasteportCore
 import Testing
 
-/// Sending to a computer, with a stand-in computer on the other end.
+/// Sending to a paired computer, with a stand-in computer on the other end.
 struct SendToComputerTests {
-    private let computer = Computer(entered: "100.64.0.10")
-    private let outsideTailnet = Delivery.failed("That computer is not on your tailnet. Is Tailscale on?")
+    private let ipad: Identity
+    private let macbook: Identity
+    private let computer: PairedComputer
+    private let found = Place.named("c0ffee")
+
+    init() throws {
+        ipad = try Identity()
+        macbook = try Identity()
+        computer = PairedComputer(fingerprint: macbook.fingerprint, name: "macbook-pro", identifier: "c0ffee")
+    }
+
+    private func send(_ content: String, _ places: [Place: StandInComputer]) async -> Delivery {
+        let network = StandInNeighbourhood(identity: ipad, places: places.mapValues(\.port))
+        return await PasteportCore.send(content, to: computer, over: network)
+    }
 
     @Test func `a link the computer opened is reported as opened`() async throws {
-        let standIn = try await StandInComputer(status: 200, reply: "opened")
+        let standIn = try await StandInComputer(as: macbook, status: 200, reply: "opened")
 
-        let delivery = await send(
-            "https://example.com/article?id=7", to: computer, over: StandInTailnet(port: standIn.port))
+        let delivery = await send("https://example.com/article?id=7", [found: standIn])
 
         #expect(delivery == .opened)
         let request = try #require(await standIn.received.first)
-        #expect(request.requestLine == "POST /send HTTP/1.1")
+        #expect(request.path == "/send")
+        #expect(request.from == ipad.fingerprint)
         #expect(request.body == "https://example.com/article?id=7")
     }
 
     @Test func `text arrives exactly as written, in any language`() async throws {
-        let standIn = try await StandInComputer(status: 200, reply: "copied")
+        let standIn = try await StandInComputer(as: macbook, status: 200, reply: "copied")
 
-        let delivery = await send(" pässwörd ☕ 密码\n", to: computer, over: StandInTailnet(port: standIn.port))
+        let delivery = await send(" pässwörd ☕ 密码\n", [found: standIn])
 
         #expect(delivery == .copied)
         let request = try #require(await standIn.received.first)
@@ -29,73 +43,66 @@ struct SendToComputerTests {
         #expect(request.contentType == "text/plain; charset=utf-8")
     }
 
+    @Test func `nothing is sent to a computer with another certificate`() async throws {
+        let impostor = try await StandInComputer(as: Identity(), status: 200, reply: "copied")
+
+        let delivery = await send("hunter2", [found: impostor])
+
+        #expect(delivery.message.hasPrefix("Nothing was sent"))
+        #expect(await impostor.received.isEmpty)
+    }
+
+    @Test func `a computer that moved is found again`() async throws {
+        let someoneElse = try await StandInComputer(as: Identity(), status: 200, reply: "copied")
+        let standIn = try await StandInComputer(as: macbook, status: 200, reply: "copied")
+
+        let delivery = await send("482913", [.lastSeen: someoneElse, found: standIn])
+
+        #expect(delivery == .copied)
+        #expect(await someoneElse.received.isEmpty)
+    }
+
+    @Test func `a send that may have arrived is not sent again`() async throws {
+        let breaking = try await StandInComputer(as: macbook) { _ in nil }
+
+        let delivery = await send("https://example.com", [.lastSeen: breaking, found: breaking])
+
+        #expect(delivery.message.contains("Check on your computer"))
+        #expect(await breaking.received.count == 1)
+    }
+
     @Test(arguments: [
-        (403, "That computer does not allow this device to send to it"),
+        (403, "Your computer no longer knows this device. Pair with it again"),
         (500, "Your computer received it but could not use it"),
     ])
     func `a computer that refuses or fails says so`(status: Int, reason: String) async throws {
-        let standIn = try await StandInComputer(status: status, reply: "no")
+        let standIn = try await StandInComputer(as: macbook, status: status, reply: "no")
 
-        let delivery = await send("482913", to: computer, over: StandInTailnet(port: standIn.port))
-
-        #expect(delivery == .failed(reason))
+        #expect(await send("482913", [found: standIn]) == .failed(reason))
     }
 
     @Test func `a computer that is off or out of reach is reported`() async {
         // Port 1 is reserved and nothing listens there.
-        let delivery = await send("482913", to: computer, over: StandInTailnet(port: 1))
+        let network = StandInNeighbourhood(identity: ipad, places: [.lastSeen: 1])
 
-        #expect(
-            delivery == .failed("Could not reach your computer. Is Tailscale on, and pasteport running there?"))
+        let delivery = await PasteportCore.send("482913", to: computer, over: network)
+
+        #expect(delivery.message.hasPrefix("Could not reach your computer"))
     }
 
     @Test func `nothing is sent when there is nothing to send`() async throws {
-        let standIn = try await StandInComputer(status: 200, reply: "copied")
+        let standIn = try await StandInComputer(as: macbook, status: 200, reply: "copied")
 
-        let delivery = await send("  \n", to: computer, over: StandInTailnet(port: standIn.port))
-
-        #expect(delivery == .failed("Nothing to send"))
+        #expect(await send("  \n", [found: standIn]) == .failed("Nothing to send"))
         #expect(await standIn.received.isEmpty)
     }
 
-    @Test func `sending before a computer is chosen asks for one`() async {
-        let delivery = await send("482913", to: Computer(entered: "  "), over: StandInTailnet(port: 1))
+    @Test func `sending before pairing asks to pair`() async {
+        let network = StandInNeighbourhood(identity: ipad, places: [:])
 
-        #expect(delivery == .failed("Open pasteport and enter your computer's address first"))
-    }
+        let delivery = await PasteportCore.send("482913", to: nil, over: network)
 
-    @Test(arguments: ["not an address", "macbook-pro:99999", "macbook-pro:0", "https://macbook-pro"])
-    func `an address that cannot be a computer is rejected`(entered: String) async {
-        let delivery = await send("482913", to: Computer(entered: entered), over: StandInTailnet(port: 1))
-
-        #expect(delivery == .failed("That computer address does not look right"))
-    }
-
-    @Test(arguments: ["printer", "192.168.1.10", "100.63.255.255", "100.128.0.1"])
-    func `nothing is sent to a computer outside the tailnet`(entered: String) async throws {
-        let standIn = try await StandInComputer(status: 200, reply: "copied")
-        let tailnet = StandInTailnet(port: standIn.port, names: ["printer": ["192.168.1.10"]])
-
-        let delivery = await send("482913", to: Computer(entered: entered), over: tailnet)
-
-        #expect(delivery == outsideTailnet)
-        #expect(await standIn.received.isEmpty)
-    }
-
-    @Test(arguments: [
-        ("100.64.0.10", 7777),
-        (" macbook-pro ", 7777),
-        ("100.64.0.10:8123", 8123),
-        ("http://100.64.0.10:7777/send", 7777),
-        ("mac.tail1234.ts.net", 7777),
-    ])
-    func `a computer can be given as a name, an address, or a full link`(entered: String, port: UInt16) async throws {
-        let tailnet = RecordingTailnet()
-
-        _ = await send("482913", to: Computer(entered: entered), over: tailnet)
-
-        let address = try #require(IPv4Address("100.64.0.10"))
-        #expect(await tailnet.endpoints == [Endpoint(address: address, port: port)])
+        #expect(delivery == .failed("Open pasteport and pair it with your computer first"))
     }
 
     @Test func `a page shared with its title is sent as its link`() {

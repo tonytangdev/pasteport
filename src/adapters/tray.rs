@@ -3,26 +3,24 @@
 use std::error::Error;
 use std::sync::Arc;
 
-use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use pasteport::{Fingerprint, PairedDevice};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{BadIcon, Icon, TrayIcon, TrayIconBuilder};
 
-use super::login;
+pub(crate) use super::view::{Choice, View};
+use super::{hotkey, login};
 
-/// What the person picked in the menu.
-pub(crate) enum Choice {
-    LaunchAtLogin,
-    Quit,
-}
-
+const ADD: &str = "add";
+const STOP_ADDING: &str = "stop-adding";
+const USE_WIFI: &str = "wifi";
+const HOTKEY_TO: &str = "hotkey:";
+const REMOVE: &str = "remove:";
 const LAUNCH_AT_LOGIN: &str = "launch-at-login";
 const QUIT: &str = "quit";
 
 pub(crate) struct Tray {
-    /// Kept because dropping it would take the icon away.
-    _icon: TrayIcon,
-    status: MenuItem,
-    hotkey: MenuItem,
-    at_login: CheckMenuItem,
+    icon: TrayIcon,
+    shown: Option<View>,
 }
 
 impl Tray {
@@ -30,60 +28,117 @@ impl Tray {
         chosen: impl Fn(Choice) + Send + Sync + 'static,
     ) -> Result<Self, Box<dyn Error>> {
         MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
-            match event.id.as_ref() {
-                LAUNCH_AT_LOGIN => chosen(Choice::LaunchAtLogin),
-                QUIT => chosen(Choice::Quit),
-                _ => {}
+            if let Some(choice) = choice(event.id.as_ref()) {
+                chosen(choice);
             }
         })));
-        let status = MenuItem::new("Starting…", false, None);
-        let hotkey = MenuItem::new("The hotkey sends nowhere", false, None);
-        let at_login = CheckMenuItem::with_id(
-            LAUNCH_AT_LOGIN,
-            "Launch at login",
-            login::IS_POSSIBLE,
-            login::is_on(),
-            None,
-        );
-        let menu = Menu::with_items(&[
-            &status,
-            &hotkey,
-            &PredefinedMenuItem::separator(),
-            &at_login,
-            &MenuItem::with_id(QUIT, "Quit Pasteport", true, None),
-        ])?;
-        let icon = TrayIconBuilder::new()
-            .with_menu(Box::new(menu))
-            .with_tooltip("Pasteport");
+        let icon = TrayIconBuilder::new().with_tooltip("Pasteport");
         // macOS colours a template to suit its menu bar.
         #[cfg(target_os = "macos")]
         let icon = icon.with_icon_templated(picture()?);
         #[cfg(not(target_os = "macos"))]
         let icon = icon.with_icon(picture()?);
         Ok(Self {
-            _icon: icon.build()?,
-            status,
-            hotkey,
-            at_login,
+            icon: icon.build()?,
+            shown: None,
         })
     }
 
-    pub(crate) fn show_status(&self, status: &str) {
-        self.status.set_text(status);
+    pub(crate) fn show(&mut self, view: View) {
+        // A new menu closes the open one, so only when there is something new.
+        if self.shown.as_ref() == Some(&view) {
+            return;
+        }
+        match menu(&view) {
+            Ok(menu) => self.icon.set_menu(Some(Box::new(menu))),
+            Err(reason) => eprintln!("pasteport: could not show the menu: {reason}"),
+        }
+        self.shown = Some(view);
     }
 
-    pub(crate) fn show_hotkey(&self, what_it_does: &str) {
-        self.hotkey.set_text(what_it_does);
+    pub(crate) fn launches_at_login() -> bool {
+        login::is_on()
     }
 
-    /// The click has already moved the tick; afterwards it shows what really
-    /// happened.
-    pub(crate) fn switch_launch_at_login(&self) {
-        if let Err(reason) = login::set(self.at_login.is_checked()) {
+    pub(crate) fn switch_launch_at_login() {
+        if let Err(reason) = login::set(!login::is_on()) {
             eprintln!("pasteport: could not change launch at login: {reason}");
         }
-        self.at_login.set_checked(login::is_on());
     }
+}
+
+fn choice(id: &str) -> Option<Choice> {
+    if let Some(device) = id.strip_prefix(HOTKEY_TO) {
+        return Fingerprint::from_hex(device).map(Choice::HotkeyTo);
+    }
+    if let Some(device) = id.strip_prefix(REMOVE) {
+        return Fingerprint::from_hex(device).map(Choice::Remove);
+    }
+    match id {
+        ADD => Some(Choice::AddDevice),
+        STOP_ADDING => Some(Choice::StopAdding),
+        USE_WIFI => Some(Choice::UseWifi),
+        LAUNCH_AT_LOGIN => Some(Choice::LaunchAtLogin),
+        QUIT => Some(Choice::Quit),
+        _ => None,
+    }
+}
+
+fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
+    let menu = Menu::new();
+    menu.append(&MenuItem::new(&view.status, false, None))?;
+    if let Some(text) = &view.about_scripts {
+        menu.append(&MenuItem::new(text, false, None))?;
+    }
+    menu.append(&PredefinedMenuItem::separator())?;
+    for device in &view.devices {
+        menu.append(&about(
+            device,
+            view.hotkey_goes_to == Some(device.fingerprint),
+        )?)?;
+    }
+    menu.append(&if view.adding {
+        MenuItem::with_id(STOP_ADDING, "Stop adding a device", true, None)
+    } else {
+        MenuItem::with_id(ADD, "Add a device…", true, None)
+    })?;
+    menu.append(&PredefinedMenuItem::separator())?;
+    menu.append(&CheckMenuItem::with_id(
+        USE_WIFI,
+        "Use the local network",
+        true,
+        view.use_wifi,
+        None,
+    ))?;
+    menu.append(&CheckMenuItem::with_id(
+        LAUNCH_AT_LOGIN,
+        "Launch at login",
+        login::IS_POSSIBLE,
+        view.at_login,
+        None,
+    ))?;
+    menu.append(&MenuItem::with_id(QUIT, "Quit Pasteport", true, None))?;
+    Ok(menu)
+}
+
+fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::menu::Error> {
+    let entry = Submenu::new(&device.name, true);
+    if device.identifier.is_some() {
+        entry.append(&CheckMenuItem::with_id(
+            format!("{HOTKEY_TO}{}", device.fingerprint),
+            format!("{} sends here", hotkey::NAME),
+            true,
+            has_hotkey,
+            None,
+        ))?;
+    }
+    entry.append(&MenuItem::with_id(
+        format!("{REMOVE}{}", device.fingerprint),
+        "Remove",
+        true,
+        None,
+    ))?;
+    Ok(entry)
 }
 
 /// How solid each dot of the 36 by 36 picture is. Kept raw so that the agent

@@ -22,10 +22,11 @@ fail() {
 
 # --- Desktop agent -----------------------------------------------------------
 
-# The crates the core may use. axum and ureq speak HTTP, which a strict
-# reading would also put in adapters: that is the known gap AGENTS.md mentions.
+# The crates the core may use. axum speaks HTTP, which a strict reading would
+# also put in adapters: that is the known gap AGENTS.md mentions. sha2 only
+# computes, and what a pairing code is made of is a decision.
 # Growing this list is an architecture decision for the owner, not a fix.
-core_crates='axum|url|ureq'
+core_crates='axum|url|sha2'
 
 rust_core=$(git ls-files 'src/*.rs' | grep -vE '^src/(main\.rs$|adapters/)')
 

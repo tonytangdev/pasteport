@@ -17,12 +17,12 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PersistableBundle
 import java.io.IOException
-import java.net.ServerSocket
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLServerSocket
 import kotlin.concurrent.thread
 
 /**
@@ -35,7 +35,8 @@ class ReceiveService :
     Phone {
     private val mainThread = Handler(Looper.getMainLooper())
     private val arrivalIds = AtomicInteger(FIRST_ARRIVAL_ID)
-    private var listening: ServerSocket? = null
+    private var listening: SSLServerSocket? = null
+    private var presence: AutoCloseable? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -68,7 +69,7 @@ class ReceiveService :
 
         thread(name = "pasteport-listener") {
             try {
-                val socket = ServerSocket(DEFAULT_PORT)
+                val socket = Settings(this).encryption.listen(DEVICE_PORT)
                 listening = socket
                 Receiver(this) { Settings(this).computer }.serve(socket)
             } catch (_: IOException) {
@@ -78,9 +79,17 @@ class ReceiveService :
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val settings = Settings(this)
+        // Only a paired phone has a computer that looks for it.
+        if (presence == null && settings.computer != null) {
+            presence = DiscoveryService(this).announce(settings.me(settings.encryption).identifier)
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
+        presence?.close()
         listening?.close()
         super.onDestroy()
     }

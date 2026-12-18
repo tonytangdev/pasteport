@@ -3,34 +3,35 @@
 
 use std::convert::Infallible;
 
-/// Nothing can be picked without a menu.
-#[expect(dead_code, reason = "the event loop handles the choices a tray offers")]
-pub(crate) enum Choice {
-    LaunchAtLogin,
-    Quit,
+pub(crate) use super::view::{Choice, View};
+
+#[derive(Default)]
+pub(crate) struct Tray {
+    said: String,
 }
 
-pub(crate) struct Tray;
-
-#[expect(
-    clippy::unused_self,
-    clippy::unnecessary_wraps,
-    reason = "has the shape of the tray that other systems show"
-)]
 impl Tray {
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "has the shape of the tray that other systems show"
+    )]
     pub(crate) fn new(
         _chosen: impl Fn(Choice) + Send + Sync + 'static,
     ) -> Result<Self, Infallible> {
-        Ok(Self)
+        Ok(Self::default())
     }
 
-    pub(crate) fn show_status(&self, status: &str) {
-        eprintln!("pasteport: {status}");
+    pub(crate) fn show(&mut self, view: View) {
+        let status = view.about_scripts.unwrap_or(view.status);
+        if status != self.said {
+            eprintln!("pasteport: {status}");
+            self.said = status;
+        }
     }
 
-    pub(crate) fn show_hotkey(&self, what_it_does: &str) {
-        eprintln!("pasteport: {what_it_does}");
+    pub(crate) const fn launches_at_login() -> bool {
+        false
     }
 
-    pub(crate) fn switch_launch_at_login(&self) {}
+    pub(crate) const fn switch_launch_at_login() {}
 }

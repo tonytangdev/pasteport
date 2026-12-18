@@ -1,54 +1,62 @@
 # Pasteport
 
-Send a link or a piece of text from one of your devices to this computer over
-your tailnet. A web link opens in the default browser; anything else lands on
-the clipboard. Nothing asks for confirmation.
+Send a link or a piece of text from one of your devices to this computer, over
+your Wi-Fi. A web link opens in the default browser; anything else lands on the
+clipboard. Nothing asks for confirmation.
 
-It runs over [Tailscale](https://tailscale.com), so it works from anywhere
-with no server, no account and no pairing step: only devices on your own
-tailnet can reach each other, and only the ones you name are listened to.
+There is no server and no account. Pair each device once, by comparing a
+six-digit code on both screens. Only paired devices are listened to, and
+everything between them is encrypted.
 
 | From | To | How | What happens |
 |---|---|---|---|
 | Android | Computer | Share sheet, or a Quick Settings tile for the clipboard | A link opens in the browser; text lands on the clipboard |
 | iPhone, iPad | Computer | Share sheet, or the app's Paste button for the clipboard | The same |
-| Computer | Android | Ctrl+Option+Cmd+V (Ctrl+Alt+Win+V) sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
+| Computer | Android | Ctrl+Option+Cmd+V sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
 
-Status: early. The desktop agent works on macOS and is written to be
-portable, but has not been run on Windows or Linux yet. The iOS app only sends: iOS does not let an app keep
-listening in the background, so a computer cannot send to it.
+Status: early. The desktop agent works on macOS and is written to be portable,
+but has not been run on Windows or Linux yet, and only pairs on a Mac so far.
+The iOS app only sends: iOS does not let an app keep listening in the
+background, so a computer cannot send to it.
 
 ## Run
 
-On a Mac, build the app, move it to Applications and open it:
+Build the app, move it to Applications and open it:
 
     make mac-app
     mv target/Pasteport.app /Applications/
-    open /Applications/Pasteport.app --args --allow my-phone --send-to my-phone
+    open /Applications/Pasteport.app
 
-Its icon in the menu bar says what it is doing and holds **Launch at login**,
-which starts it with the options it was running with when you ticked it. To
-change them, quit, open it with the new ones, then untick and tick it again.
+Its icon in the menu bar says what it is doing and holds the rest: adding and
+removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
+to, and **Launch at login**. macOS asks once whether it may find devices on the
+local network; without that, phones cannot find it.
 
-Elsewhere, or to try it without installing (Linux has no icon, and only macOS
-has launch at login so far):
+## Pair
 
-    cargo run -- --allow my-phone --send-to my-phone
+1. On the computer, choose **Add a device…** in pasteport's menu. It looks for
+   ten minutes, and by itself when nothing is paired yet.
+2. Open pasteport on the phone, on the same Wi-Fi, and tap the computer.
+3. Compare the codes, and confirm on both screens.
 
-`--send-to` names the device that the hotkey **Ctrl+Option+Cmd+V**
-(Ctrl+Alt+Win+V on Windows) sends this computer's clipboard to. On the phone,
-text lands on the clipboard and a link arrives as a notification to tap.
+The codes differ when somebody sits between the two, so look before confirming.
+A phone is paired with one computer; a computer with any number of phones. How it
+works is written down in [protocol/pairing.md](protocol/pairing.md).
 
-`--allow` takes a tailnet device name or address and can be repeated. A name
-must lead to a tailnet address; an address typed by hand is taken as it is. Only
-allowed devices can make this computer do anything. The agent listens on this
-computer's Tailscale address only (port 7777, change with `--port`), so it is
-not reachable from the local network, and it waits for Tailscale to connect.
+## Send from a script
 
-## Send
+A script cannot pair. Name its device when starting the agent, by tailnet name or
+address, and it may send over [Tailscale](https://tailscale.com) in plain HTTP,
+which Tailscale encrypts:
+
+    /Applications/Pasteport.app/Contents/MacOS/pasteport --allow my-server
 
     POST http://<this-computer>:7777/send
     body: the link or text, as plain text
+
+The agent listens for scripts on this computer's Tailscale address only (port
+7777, change with `--port`). Paired devices use the same request over TLS, on
+port 7778.
 
 | Reply | Meaning |
 |---|---|
@@ -56,7 +64,7 @@ not reachable from the local network, and it waits for Tailscale to connect.
 | `200 offered` | The same, from a phone: the link is waiting in a notification. |
 | `200 copied` | Anything else; it is on the clipboard. |
 | `400` | The body was empty. |
-| `403` | The sending device is not allowed, or the request came from a web page. |
+| `403` | The sending device is not paired or allowed, or the request came from a web page. |
 | `404` | Not a `POST` to `/send` (a computer answers `405` to another method). |
 | `413` | The body was larger than 1 MiB. |
 | `500` | The device could not open, offer or copy it. |
@@ -67,21 +75,21 @@ announced by its site only.
 
 ## Known limits
 
-- The Tailscale address is recognised by its range (100.64.0.0/10), which some
-  carrier networks also use. On such a network with Tailscale off, the agent
-  could start on the wrong interface; the allowlist still applies.
-- The iOS app sends to tailnet addresses only, even when one is typed by hand.
-- The Android phone listens on all its network interfaces, not only Tailscale; it
-  relies on accepting sends only from the computer's address. A computer
-  entered by name is only ever recognised by its tailnet addresses.
-- IPv4 only: send to the computer's 100.x address or a name that resolves to it.
+- The devices have to be on the same network, and it has to let them see each
+  other, which some guest networks do not.
+- While the local network is used, the computer announces a random identifier on
+  every network it joins. It never changes, so somebody who sees it twice can tell
+  that it is the same computer. **Use the local network** in the menu turns it off.
+- For scripts, the Tailscale address is recognised by its range (100.64.0.0/10),
+  which some carrier networks also use.
+- IPv4 only.
 
 ### From Android
 
 Download `pasteport.apk` from the
 [latest release](https://github.com/tonytangdev/pasteport/releases/latest) on the
 phone and open it; Android asks once to allow installs from the browser. Open
-pasteport once and enter this computer's Tailscale name or address. After that:
+pasteport and pair it. After that:
 
 - **Share** a link or text from any app and pick pasteport.
 - **Clipboard**: add the "Clipboard to computer" tile to Quick Settings; one
@@ -89,13 +97,13 @@ pasteport once and enter this computer's Tailscale name or address. After that:
 
 Either way the phone shows one line saying what the computer did with it.
 
-The app also listens for the computer (port 7777), which is why it keeps a
+The app also listens for the computer (port 7778), which is why it keeps a
 permanent "Listening for your computer" notification. It accepts sends only
-from the computer whose address was entered.
+from the computer it is paired with.
 
-A newer release installs over the older one and keeps the address. A build you
-made yourself is signed with another key, so uninstall it first and enter the
-address again.
+A newer release installs over the older one and stays paired, except from 0.1.0,
+which knew no pairing. A build you made yourself is signed with another key, so
+uninstall the other one first and pair again.
 
 To build it instead, run `cd android && ./gradlew :app:assembleDebug`; the app is
 `android/app/build/outputs/apk/debug/app-debug.apk`.
@@ -109,7 +117,7 @@ Xcode, an Apple developer account, and iOS or iPadOS 18 or later:
    `DEVELOPMENT_TEAM = ABCDE12345`
 2. Open `ios/Pasteport.xcodeproj` and change both bundle identifiers and the app
    group to ones your team owns, unless it is the team that publishes pasteport.
-3. Run it on the device, then enter this computer's Tailscale name or address.
+3. Run it on the device, allow it to find devices on the local network, and pair.
 
 After that:
 

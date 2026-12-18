@@ -1,8 +1,10 @@
 //! A stand-in for the computer the agent runs on.
 
+pub(crate) mod computer;
+
 use std::sync::Mutex;
 
-use pasteport::{Desktop, Failure};
+use pasteport::{Desktop, Failure, Fingerprint, PairedDevice};
 
 #[derive(Debug, PartialEq, Clone)]
 pub(crate) enum Call {
@@ -74,5 +76,14 @@ impl Desktop for FakeDesktop {
     }
     fn notify(&self, message: &str) {
         self.record(Call::Notified(message.into()));
+    }
+}
+
+/// A paired device that can receive; its name decides its certificate.
+pub(crate) fn device(name: &str) -> PairedDevice {
+    PairedDevice {
+        fingerprint: Fingerprint::of_certificate(name.as_bytes()),
+        name: name.into(),
+        identifier: Some("id1234".into()),
     }
 }

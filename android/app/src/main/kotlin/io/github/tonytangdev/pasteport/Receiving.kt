@@ -9,9 +9,8 @@ import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_OK
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
+import javax.net.ssl.SSLServerSocket
+import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 
 /**
@@ -35,16 +34,14 @@ private const val LONGEST_HEADER_LINE = 8192
 
 /**
  * Receives what the computer sends: text is copied, a link is offered.
- * Only the [computer] chosen at that moment can make the phone do anything.
+ * Only the [computer] paired at that moment can make the phone do anything.
  */
-class Receiver(private val phone: Phone, private val computer: () -> Computer) {
-    private class Reply(val status: Int, val body: String)
-
+class Receiver(private val phone: Phone, private val computer: () -> PairedComputer?) {
     /** Answers senders until [listening] is closed. */
-    fun serve(listening: ServerSocket) {
+    fun serve(listening: SSLServerSocket) {
         while (true) {
             val connection = try {
-                listening.accept()
+                listening.accept() as SSLSocket
             } catch (_: IOException) {
                 return
             }
@@ -55,8 +52,9 @@ class Receiver(private val phone: Phone, private val computer: () -> Computer) {
         }
     }
 
-    private fun answer(connection: Socket) {
+    private fun answer(connection: SSLSocket) {
         connection.soTimeout = PATIENCE_MILLIS
+        connection.startHandshake()
         val input = BufferedInputStream(connection.getInputStream())
         val requestLine = readLine(input) ?: return
         val headers = mutableMapOf<String, String>()
@@ -71,7 +69,7 @@ class Receiver(private val phone: Phone, private val computer: () -> Computer) {
         } else {
             // Part of a password is a wrong password: a message cut short is dropped.
             val content = readBytes(input, length)?.toString(Charsets.UTF_8) ?: return
-            replyTo(connection.inetAddress, requestLine, headers, content)
+            replyTo(connection.peer, requestLine, headers, content)
         }
 
         val body = reply.body.toByteArray(Charsets.UTF_8)
@@ -87,12 +85,12 @@ class Receiver(private val phone: Phone, private val computer: () -> Computer) {
     }
 
     private fun replyTo(
-        sender: InetAddress,
+        sender: Fingerprint,
         requestLine: String,
         headers: Map<String, String>,
         content: String,
     ): Reply {
-        if (!computer().isAt(sender)) return Reply(HTTP_FORBIDDEN, "this device is not allowed to send here")
+        if (sender != computer()?.fingerprint) return Reply(HTTP_FORBIDDEN, "this device is not allowed to send here")
         // Browsers name the page a cross-site request comes from; pasteport never does.
         if ("origin" in headers) return Reply(HTTP_FORBIDDEN, "web pages are not allowed to send here")
         val (method, path) = requestLine.split(' ').let { it.getOrNull(0) to it.getOrNull(1) }

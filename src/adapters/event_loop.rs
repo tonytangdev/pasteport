@@ -1,18 +1,22 @@
 //! The event loop everything runs under.
 
+use std::time::{Duration, Instant};
+
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
-use pasteport::{Device, Options, Ready};
+use pasteport::Options;
 use tao::event::{Event, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
-use super::this_computer::ThisComputer;
-use super::tray::{Choice, Tray};
-use super::{hotkey, network};
+use super::agent::{Agent, receive_from_scripts};
+use super::hotkey;
+use super::tray::{Choice, Tray, View};
+
+/// How soon the menu shows that a phone has paired.
+const WHILE_PAIRING: Duration = Duration::from_secs(1);
 
 enum News {
-    Waiting(String),
-    Ready(Box<Ready>),
-    Stopped(String),
+    AboutScripts(String),
+    NotReceiving(String),
     Chosen(Choice),
     HotkeyPressed,
 }
@@ -34,109 +38,154 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
         // No Dock icon: the agent has no windows.
         event_loop.set_activation_policy(ActivationPolicy::Accessory);
     }
+    let agent = Agent::new().map_err(|e| format!("could not read what was saved: {e}"))?;
     let runtime = tokio::runtime::Runtime::new().map_err(|e| format!("could not start: {e}"))?;
-    runtime.spawn(work(options, event_loop.create_proxy()));
     let tell = event_loop.create_proxy();
-    listen_for_the_hotkey(event_loop.create_proxy());
+    start(&agent, options, &runtime, &tell);
 
-    let mut agent: Option<Agent> = None;
+    let mut shown: Option<Shown> = None;
+    let mut agent = Some(agent);
     event_loop.run(move |event, _, control_flow| {
         // Dropping the runtime would stop the agent.
         let _keep_working = &runtime;
-        *control_flow = ControlFlow::Wait;
         match event {
             // macOS shows no icon made before its event loop runs.
             Event::NewEvents(StartCause::Init) => {
                 let tell = tell.clone();
-                match Tray::new(move |choice| {
+                let tray = Tray::new(move |choice| {
                     tell.send_event(News::Chosen(choice)).ok();
-                }) {
-                    Ok(tray) => agent = Some(Agent::new(tray)),
-                    Err(reason) => {
+                });
+                match (tray, agent.take()) {
+                    (Ok(tray), Some(agent)) => shown = Some(Shown::new(agent, tray)),
+                    (Err(reason), _) => {
                         eprintln!("pasteport: could not show the icon: {reason}");
                         *control_flow = ControlFlow::ExitWithCode(1);
+                        return;
                     }
+                    (Ok(_), None) => {}
                 }
             }
+            Event::UserEvent(News::Chosen(Choice::Quit)) => {
+                *control_flow = ControlFlow::Exit;
+                return;
+            }
             Event::UserEvent(news) => {
-                if let Some(agent) = &mut agent {
-                    *control_flow = agent.hear(news);
+                if let Some(shown) = &mut shown {
+                    shown.hear(news);
                 }
             }
             _ => {}
         }
+        if let Some(shown) = &mut shown {
+            shown.refresh();
+            *control_flow = if shown.agent.pairing.is_open() {
+                ControlFlow::WaitUntil(Instant::now() + WHILE_PAIRING)
+            } else {
+                ControlFlow::Wait
+            };
+        }
     })
 }
 
-async fn work(options: Options, tell: EventLoopProxy<News>) {
+fn start(
+    agent: &Agent,
+    options: Options,
+    runtime: &tokio::runtime::Runtime,
+    tell: &EventLoopProxy<News>,
+) {
     // Telling fails only once the event loop has stopped, and the agent with it.
-    let ready = network::get_ready(&options, |missing| {
-        tell.send_event(News::Waiting(missing)).ok();
-    })
-    .await;
-    tell.send_event(News::Ready(Box::new(ready.clone()))).ok();
-    if let Err(reason) = network::receive(ready).await {
-        tell.send_event(News::Stopped(reason)).ok();
+    if agent.devices.all().is_empty() && options.allowed_senders.is_empty() {
+        agent.pairing.open();
     }
-}
-
-fn listen_for_the_hotkey(tell: EventLoopProxy<News>) {
+    agent.appear_on_the_wifi();
+    let (receiving, told) = (agent.receive(), tell.clone());
+    runtime.spawn(async move {
+        if let Err(reason) = receiving.await {
+            told.send_event(News::NotReceiving(reason)).ok();
+        }
+    });
+    let told = tell.clone();
+    runtime.spawn(async move {
+        let say = |text| {
+            told.send_event(News::AboutScripts(text)).ok();
+        };
+        if let Err(reason) = receive_from_scripts(options, say).await {
+            told.send_event(News::AboutScripts(reason)).ok();
+        }
+    });
+    let told = tell.clone();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
         if event.state == HotKeyState::Pressed {
-            tell.send_event(News::HotkeyPressed).ok();
+            told.send_event(News::HotkeyPressed).ok();
         }
     }));
 }
 
-struct Agent {
+struct Shown {
+    agent: Agent,
     tray: Tray,
-    /// The manager is kept because dropping it would release the hotkey.
-    sends_to: Option<(Device, GlobalHotKeyManager)>,
+    /// Kept because dropping it would release the hotkey.
+    hotkey: Option<GlobalHotKeyManager>,
+    about_scripts: Option<String>,
+    trouble: Option<String>,
 }
 
-impl Agent {
-    const fn new(tray: Tray) -> Self {
+impl Shown {
+    const fn new(agent: Agent, tray: Tray) -> Self {
         Self {
+            agent,
             tray,
-            sends_to: None,
+            hotkey: None,
+            about_scripts: None,
+            trouble: None,
         }
     }
 
-    fn hear(&mut self, news: News) -> ControlFlow {
+    fn hear(&mut self, news: News) {
+        let Agent {
+            devices, pairing, ..
+        } = &self.agent;
         match news {
-            News::Waiting(missing) => self.tray.show_status(&missing),
-            News::Ready(ready) => {
-                self.tray.show_status(&ready.status());
-                if let Some(device) = ready.send_to {
-                    self.claim_hotkey_for(device);
+            News::AboutScripts(text) => self.about_scripts = Some(text),
+            News::NotReceiving(reason) => self.trouble = Some(reason),
+            News::HotkeyPressed => self.agent.send_clipboard(),
+            News::Chosen(Choice::AddDevice) => pairing.open(),
+            News::Chosen(Choice::StopAdding) => pairing.close(),
+            News::Chosen(Choice::UseWifi) => devices.set_wifi(!devices.use_wifi()),
+            News::Chosen(Choice::HotkeyTo(device)) => devices.send_hotkey_to(&device),
+            News::Chosen(Choice::Remove(device)) => devices.forget(&device),
+            News::Chosen(Choice::LaunchAtLogin) => Tray::switch_launch_at_login(),
+            News::Chosen(Choice::Quit) => {}
+        }
+    }
+
+    fn refresh(&mut self) {
+        let Agent {
+            devices, pairing, ..
+        } = &self.agent;
+        let hotkey_goes_to = devices.hotkey_goes_to();
+        // Claimed only while it does something, so that other apps can have it.
+        if hotkey_goes_to.is_none() {
+            self.hotkey = None;
+        } else if self.hotkey.is_none() {
+            match hotkey::claim() {
+                Ok(claimed) => self.hotkey = Some(claimed),
+                Err(reason) => {
+                    self.trouble = Some(format!("{} is taken: {reason}", hotkey::NAME));
                 }
             }
-            News::Stopped(reason) => self.tray.show_status(&format!("Not receiving: {reason}")),
-            News::HotkeyPressed => self.send_clipboard(),
-            News::Chosen(Choice::LaunchAtLogin) => self.tray.switch_launch_at_login(),
-            News::Chosen(Choice::Quit) => return ControlFlow::Exit,
         }
-        ControlFlow::Wait
-    }
-
-    fn claim_hotkey_for(&mut self, device: Device) {
-        match hotkey::claim() {
-            Ok(claimed) => {
-                self.tray
-                    .show_hotkey(&format!("{} sends to {}", hotkey::NAME, device.name));
-                self.sends_to = Some((device, claimed));
-            }
-            Err(reason) => self
-                .tray
-                .show_hotkey(&format!("{} is not available: {reason}", hotkey::NAME)),
-        }
-    }
-
-    fn send_clipboard(&self) {
-        if let Some((device, _)) = &self.sends_to {
-            let device = device.clone();
-            // Sending waits on the network; the event loop must not.
-            std::thread::spawn(move || pasteport::send_clipboard_to(&ThisComputer, &device));
-        }
+        self.tray.show(View {
+            status: self
+                .trouble
+                .clone()
+                .unwrap_or_else(|| pasteport::status(devices, pairing).to_owned()),
+            about_scripts: self.about_scripts.clone(),
+            devices: devices.all(),
+            hotkey_goes_to: hotkey_goes_to.map(|device| device.fingerprint),
+            adding: pairing.is_open(),
+            use_wifi: devices.use_wifi(),
+            at_login: Tray::launches_at_login(),
+        });
     }
 }

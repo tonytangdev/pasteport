@@ -51,12 +51,10 @@ fn a_device_allowed_by_name_is_known_by_its_tailnet_addresses_only() {
 
 #[test]
 fn a_name_that_leads_outside_the_tailnet_is_refused() {
-    for arguments in ["--allow printer", "--allow my-phone --send-to printer"] {
-        assert_eq!(
-            start_with(arguments).unwrap_err(),
-            "\"printer\" is not a device on the tailnet"
-        );
-    }
+    assert_eq!(
+        start_with("--allow printer").unwrap_err(),
+        "\"printer\" is not a device on the tailnet"
+    );
 }
 
 #[test]
@@ -71,16 +69,6 @@ fn a_name_nobody_knows_is_reported_by_name() {
     let problem = start_with("--allow old-phone").unwrap_err();
 
     assert!(problem.contains("\"old-phone\""), "{problem}");
-}
-
-#[test]
-fn the_clipboard_goes_to_the_port_devices_listen_on_whatever_this_computer_uses() {
-    let ready = start_with("--allow 100.64.0.30 --send-to my-phone --port 8123").unwrap();
-
-    let phone = ready.send_to.unwrap();
-    assert_eq!(phone.name, "my-phone");
-    assert_eq!(phone.address.to_string(), "100.64.0.20:7777");
-    assert_eq!(ready.listen_on.unwrap().port(), 8123);
 }
 
 #[test]

@@ -42,7 +42,7 @@ pub(crate) fn addresses_of(
 ///
 /// That range is shared with some carrier networks, so this is necessary, not
 /// sufficient: it does not prove the address belongs to the tailnet.
-fn in_tailscale_range(address: Ipv4Addr) -> bool {
+pub(crate) fn in_tailscale_range(address: Ipv4Addr) -> bool {
     let [first, second, ..] = address.octets();
     first == 100 && second & 0b1100_0000 == 64
 }

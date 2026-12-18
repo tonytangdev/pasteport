@@ -1,57 +1,112 @@
 package io.github.tonytangdev.pasteport
 
 import android.Manifest
-import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
-import android.util.TypedValue
-import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
+import java.security.SecureRandom
 import kotlin.concurrent.thread
 
-/** The only screen: enter the computer's address and try it. */
-class SettingsActivity : Activity() {
+/** The only screen: pair with a computer, and try it. */
+class SettingsActivity : ColumnActivity() {
+    private var search: AutoCloseable? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val settings = Settings(this)
-
         // Receiving from the computer shows notifications, and needs the listener running.
         askToShowNotifications()
         ReceiveService.start(this)
+        val computer = Settings(this).computer
+        if (computer == null) showComputers() else showPaired(computer)
+    }
 
-        val address = EditText(this).apply {
-            setHint(R.string.settings_address_hint)
-            setText(settings.computerAddress)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            imeOptions = EditorInfo.IME_ACTION_DONE
-            setSingleLine()
-        }
-        val result = paragraph(BODY_TEXT_SP)
-        val save = Button(this).apply {
-            setText(R.string.settings_save_and_test)
-            setOnClickListener {
-                settings.computerAddress = address.text.toString()
-                isEnabled = false
-                result.setText(R.string.settings_sending)
-                thread {
-                    val delivery = sendToComputer(settings.computer, "Hello from pasteport")
-                    runOnUiThread {
-                        result.text = delivery.message
-                        isEnabled = true
-                    }
+    override fun onDestroy() {
+        stopLooking()
+        super.onDestroy()
+    }
+
+    private fun showComputers(problem: String? = null) {
+        stopLooking()
+        val status = text(problem ?: getString(R.string.pair_looking), BODY_TEXT_SP)
+        val found = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        show(text(getString(R.string.pair_how), BODY_TEXT_SP), found, status)
+        val listed = mutableSetOf<String>()
+        search = DiscoveryService(this).look { sighting ->
+            runOnUiThread {
+                if (sighting.isAdding && listed.add(sighting.name)) {
+                    found.addView(button(sighting.name) { pairWith(sighting) })
                 }
             }
         }
-        val explanation = paragraph(BODY_TEXT_SP).apply { setText(R.string.settings_explanation) }
-        val usage = paragraph(SMALL_TEXT_SP).apply { setText(R.string.settings_usage) }
+    }
 
-        setContentView(column(explanation, address, save, result, usage))
+    private fun pairWith(sighting: Sighting) {
+        stopLooking()
+        show(text(getString(R.string.pair_connecting), BODY_TEXT_SP))
+        thread {
+            val encryption = Settings(this).encryption
+            val pairing = Pairing(
+                encryption,
+                sighting.address,
+                Settings(this).me(encryption),
+                random = { ByteArray(SECRET_BYTES).also(SecureRandom()::nextBytes) },
+                pause = { Thread.sleep(BETWEEN_QUESTIONS_MILLIS) },
+            )
+            follow(pairing, sighting, pairing.begin())
+        }
+    }
+
+    private fun follow(pairing: Pairing, sighting: Sighting, step: PairingStep) {
+        if (step is PairingStep.Paired) {
+            Settings(this).run {
+                computer = step.computer
+                lastAddress = sighting.address
+            }
+            // Now that there is a computer, it has to be able to find this phone.
+            ReceiveService.start(this)
+        }
+        runOnUiThread {
+            when (step) {
+                is PairingStep.Failed -> showComputers(step.reason)
+
+                is PairingStep.Paired -> showPaired(step.computer)
+
+                is PairingStep.Compare -> show(
+                    text(getString(R.string.pair_compare, step.computer), BODY_TEXT_SP),
+                    text(step.code.chunked(CODE_GROUP).joinToString(" "), CODE_TEXT_SP),
+                    button(getString(R.string.pair_same)) {
+                        show(text(getString(R.string.pair_waiting), BODY_TEXT_SP))
+                        thread { follow(pairing, sighting, pairing.confirm()) }
+                    },
+                    button(getString(R.string.pair_cancel)) { showComputers() },
+                )
+            }
+        }
+    }
+
+    private fun showPaired(computer: PairedComputer) {
+        val result = text("", BODY_TEXT_SP)
+        show(
+            text(getString(R.string.paired_with, computer.name), TITLE_TEXT_SP),
+            text(getString(R.string.paired_usage), BODY_TEXT_SP),
+            button(getString(R.string.paired_test)) {
+                result.setText(R.string.sending)
+                thread {
+                    val encryption = Settings(this).encryption
+                    val delivery =
+                        sendToComputer(computer, "Hello from pasteport", encryption, DiscoveryService(this))
+                    runOnUiThread { result.text = delivery.message }
+                }
+            },
+            result,
+            button(getString(R.string.paired_replace)) { showComputers() },
+        )
+    }
+
+    private fun stopLooking() {
+        search?.close()
+        search = null
     }
 
     private fun askToShowNotifications() {
@@ -62,37 +117,12 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun paragraph(sizeSp: Float): TextView = TextView(this).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-    }
-
-    private fun column(vararg views: View): LinearLayout {
-        val edge = dp(EDGE_DP)
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            // Keeps the content clear of the status and navigation bars.
-            fitsSystemWindows = true
-            setPadding(edge, edge, edge, edge)
-        }
-        for (view in views) {
-            column.addView(
-                view,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { bottomMargin = dp(GAP_DP) },
-            )
-        }
-        return column
-    }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
-
     private companion object {
         const val BODY_TEXT_SP = 16f
-        const val SMALL_TEXT_SP = 14f
-        const val EDGE_DP = 24
-        const val GAP_DP = 16
+        const val TITLE_TEXT_SP = 22f
+        const val CODE_TEXT_SP = 44f
+        const val CODE_GROUP = 3
+        const val SECRET_BYTES = 32
+        const val BETWEEN_QUESTIONS_MILLIS = 1000L
     }
 }

@@ -1,0 +1,189 @@
+//! The devices this computer is paired with, and what it remembers of them.
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use crate::{Failure, Fingerprint, log_problem};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PairedDevice {
+    pub fingerprint: Fingerprint,
+    /// What it calls itself. For showing only.
+    pub name: String,
+    /// What it answers to on the Wi-Fi; none if it can only send.
+    pub identifier: Option<String>,
+}
+
+/// Where the devices are kept between two runs.
+pub trait Memory: Send + Sync {
+    /// Empty when nothing was kept yet.
+    fn read(&self) -> String;
+    /// Whether it is now kept.
+    fn write(&self, text: &str) -> bool;
+}
+
+#[derive(Clone, Default)]
+struct Known {
+    devices: Vec<PairedDevice>,
+    hotkey_goes_to: Option<Fingerprint>,
+    wifi_off: bool,
+}
+
+#[expect(
+    missing_debug_implementations,
+    reason = "holds whatever keeps the devices, which need not be printable"
+)]
+pub struct Devices {
+    known: Mutex<Known>,
+    memory: Box<dyn Memory>,
+}
+
+impl Devices {
+    #[must_use]
+    pub fn recall(memory: Box<dyn Memory>) -> Self {
+        Self {
+            known: Mutex::new(Known::from_text(&memory.read())),
+            memory,
+        }
+    }
+
+    #[must_use]
+    pub fn all(&self) -> Vec<PairedDevice> {
+        self.known().devices.clone()
+    }
+
+    #[must_use]
+    pub fn is_paired(&self, fingerprint: &Fingerprint) -> bool {
+        self.known()
+            .devices
+            .iter()
+            .any(|d| d.fingerprint == *fingerprint)
+    }
+
+    /// The one device the hotkey sends to: never several, since the clipboard
+    /// may hold a password.
+    #[must_use]
+    pub fn hotkey_goes_to(&self) -> Option<PairedDevice> {
+        let known = self.known();
+        let chosen = known.hotkey_goes_to?;
+        known
+            .devices
+            .iter()
+            .find(|d| d.fingerprint == chosen)
+            .cloned()
+    }
+
+    pub fn remember(&self, device: PairedDevice) {
+        self.change(|known| {
+            if known.hotkey_goes_to.is_none() && device.identifier.is_some() {
+                known.hotkey_goes_to = Some(device.fingerprint);
+            }
+            known
+                .devices
+                .retain(|d| d.fingerprint != device.fingerprint);
+            known.devices.push(device);
+        });
+    }
+
+    pub fn forget(&self, fingerprint: &Fingerprint) {
+        self.change(|known| {
+            known.devices.retain(|d| d.fingerprint != *fingerprint);
+            // Not handed to another device: that would send the next clipboard
+            // somewhere the person did not choose.
+            known.hotkey_goes_to = known.hotkey_goes_to.filter(|f| f != fingerprint);
+        });
+    }
+
+    pub fn send_hotkey_to(&self, fingerprint: &Fingerprint) {
+        self.change(|known| {
+            if known
+                .devices
+                .iter()
+                .any(|d| d.fingerprint == *fingerprint && d.identifier.is_some())
+            {
+                known.hotkey_goes_to = Some(*fingerprint);
+            }
+        });
+    }
+
+    /// Whether sending may use the local network, and not only the tailnet.
+    #[must_use]
+    pub fn use_wifi(&self) -> bool {
+        !self.known().wifi_off
+    }
+
+    pub fn set_wifi(&self, on: bool) {
+        self.change(|known| known.wifi_off = !on);
+    }
+
+    fn change(&self, how: impl FnOnce(&mut Known)) {
+        let mut known = self.known();
+        how(&mut known);
+        if !self.memory.write(&known.to_text()) {
+            log_problem(Failure::DevicesNotKept);
+        }
+    }
+
+    fn known(&self) -> MutexGuard<'_, Known> {
+        // Every change is complete before the lock is let go.
+        self.known.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+const WIFI_OFF: &str = "wifi off";
+
+/// One device a line: fingerprint, whether the hotkey sends to it, identifier,
+/// name. The name comes last because it may hold spaces.
+impl Known {
+    fn from_text(text: &str) -> Self {
+        let mut known = Self::default();
+        for line in text.lines() {
+            if line == WIFI_OFF {
+                known.wifi_off = true;
+                continue;
+            }
+            let mut parts = line.splitn(4, ' ');
+            let (Some(fingerprint), Some(hotkey), Some(identifier), Some(name)) = (
+                parts.next().and_then(Fingerprint::from_hex),
+                parts.next(),
+                parts.next(),
+                parts.next(),
+            ) else {
+                continue;
+            };
+            if hotkey == "hotkey" {
+                known.hotkey_goes_to = Some(fingerprint);
+            }
+            known.devices.push(PairedDevice {
+                fingerprint,
+                name: name.to_owned(),
+                identifier: (identifier != "-").then(|| identifier.to_owned()),
+            });
+        }
+        known
+    }
+
+    fn to_text(&self) -> String {
+        let wifi = if self.wifi_off {
+            format!("{WIFI_OFF}\n")
+        } else {
+            String::new()
+        };
+        self.devices
+            .iter()
+            .map(|device| {
+                let hotkey = if self.hotkey_goes_to == Some(device.fingerprint) {
+                    "hotkey"
+                } else {
+                    "-"
+                };
+                let identifier = device.identifier.as_deref().unwrap_or("-");
+                format!(
+                    "{} {hotkey} {identifier} {}\n",
+                    device.fingerprint, device.name
+                )
+            })
+            .chain([wifi])
+            .collect::<Vec<_>>()
+            .concat()
+    }
+}
