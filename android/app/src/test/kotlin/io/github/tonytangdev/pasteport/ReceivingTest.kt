@@ -1,21 +1,25 @@
 package io.github.tonytangdev.pasteport
 
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URI
 import kotlin.concurrent.thread
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 /** Receiving from the computer, with a stand-in phone behind the listener. */
 class ReceivingTest {
     private val copied = mutableListOf<String>()
     private val offered = mutableListOf<String>()
     private val phone = object : Phone {
-        override fun copy(text: String) { copied += text }
-        override fun offerLink(link: String) { offered += link }
+        override fun copy(text: String) {
+            copied += text
+        }
+        override fun offerLink(link: String) {
+            offered += link
+        }
     }
     private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
 
@@ -77,7 +81,7 @@ class ReceivingTest {
         listen()
         val notWebLinks = listOf(
             "https://example.com is the site, the code is 482913",
-            "file:///sdcard/secret",
+            "file:///etc/hosts",
             "intent://scan/#Intent;scheme=zxing;end",
             "http://",
         )
@@ -115,8 +119,10 @@ class ReceivingTest {
         // Written by hand: Java's own client refuses to send an Origin header.
         val status = java.net.Socket(InetAddress.getLoopbackAddress(), socket.localPort).use { raw ->
             raw.getOutputStream().write(
-                ("POST /send HTTP/1.1\r\nHost: phone\r\nOrigin: https://evil.example\r\n" +
-                    "Content-Length: ${content.length}\r\n\r\n$content").toByteArray(),
+                (
+                    "POST /send HTTP/1.1\r\nHost: phone\r\nOrigin: https://evil.example\r\n" +
+                        "Content-Length: ${content.length}\r\n\r\n$content"
+                    ).toByteArray(),
             )
             raw.getInputStream().bufferedReader().readLine()
         }

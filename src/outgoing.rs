@@ -3,13 +3,14 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use crate::Desktop;
+use crate::{Desktop, log_problem};
 
 /// Another device running pasteport, as this computer knows it.
 #[derive(Clone, Debug)]
 pub struct Device {
     /// What the person calls it, for messages.
     pub name: String,
+    /// Where it listens for sends.
     pub address: SocketAddr,
 }
 
@@ -19,7 +20,7 @@ pub fn send_clipboard_to(desktop: &dyn Desktop, device: &Device) {
     let outcome = desktop
         .read_text()
         .map_err(|reason| {
-            eprintln!("pasteport: {reason}");
+            log_problem(&reason);
             "Could not read the clipboard".to_owned()
         })
         .and_then(|content| send(device, &content));

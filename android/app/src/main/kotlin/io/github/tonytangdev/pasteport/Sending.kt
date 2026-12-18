@@ -6,8 +6,13 @@ import java.net.URI
 
 /** What became of something sent to the computer. */
 sealed interface Delivery {
+    /** The computer opened it as a link. */
     data object Opened : Delivery
+
+    /** The computer put it on its clipboard. */
     data object Copied : Delivery
+
+    /** It did not arrive, or the computer could not use it; [reason] says which, for the sender. */
     data class Failed(val reason: String) : Delivery
 
     /** One line to show the person who sent it. */
@@ -72,6 +77,8 @@ private fun deliveryFor(connection: HttpURLConnection): Delivery = when (connect
             "opened" -> Delivery.Opened
             else -> Delivery.Copied
         }
+
     HttpURLConnection.HTTP_FORBIDDEN -> Delivery.Failed("That computer does not allow this phone to send to it")
+
     else -> Delivery.Failed("Your computer received it but could not use it")
 }

@@ -1,0 +1,7 @@
+# A failed assertion is how a test reports a problem, so tests may unwrap and panic.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = false

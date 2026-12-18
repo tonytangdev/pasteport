@@ -1,3 +1,11 @@
+//! The desktop agent: the real computer behind the library's [`Desktop`], its
+//! command-line options, the global hotkey and the event loop.
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "the binary owns the terminal: it says where it listens and why it stopped"
+)]
+
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -110,7 +118,11 @@ fn parse_options(mut args: impl Iterator<Item = String>) -> Result<Options, Stri
             "--allow" => options.allowed_senders.extend(resolve_device(&value)?),
             "--send-to" => {
                 // Devices listen on the default port; `--port` is this computer's own.
-                let address = SocketAddr::new(resolve_device(&value)?[0], DEFAULT_PORT);
+                let first = resolve_device(&value)?
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| format!("\"{value}\" is not a device on the tailnet"))?;
+                let address = SocketAddr::new(first, DEFAULT_PORT);
                 options.send_to = Some(Device {
                     name: value,
                     address,
@@ -178,7 +190,13 @@ async fn receive(allowed_senders: Vec<IpAddr>, port: u16) -> Result<(), String> 
 /// returns: the operating system delivers hotkeys to the main thread's event
 /// loop, which this becomes.
 fn send_on_hotkey(device: Device) -> Result<(), String> {
-    #[allow(unused_mut)]
+    #[cfg_attr(
+        not(target_os = "macos"),
+        expect(
+            unused_mut,
+            reason = "only macOS configures the loop after building it"
+        )
+    )]
     let mut event_loop = EventLoopBuilder::<GlobalHotKeyEvent>::with_user_event().build();
     #[cfg(target_os = "macos")]
     {
@@ -202,7 +220,9 @@ fn send_on_hotkey(device: Device) -> Result<(), String> {
 
     let wake = event_loop.create_proxy();
     GlobalHotKeyEvent::set_event_handler(Some(move |event| {
-        let _ = wake.send_event(event);
+        // The loop refuses events only once it has stopped, and then nobody is
+        // left to send the clipboard anyway.
+        wake.send_event(event).ok();
     }));
 
     event_loop.run(move |event, _, control_flow| {
@@ -233,6 +253,11 @@ fn run() -> Result<(), String> {
             runtime.spawn(async move {
                 if let Err(reason) = receive(allowed_senders, port).await {
                     eprintln!("pasteport: {reason}");
+                    #[expect(
+                        clippy::exit,
+                        reason = "the event loop owns the main thread and never returns, \
+                                  so a listener that cannot run has no other way to stop the agent"
+                    )]
                     std::process::exit(1);
                 }
             });

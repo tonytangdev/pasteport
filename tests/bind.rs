@@ -1,4 +1,8 @@
 //! Choosing the address the agent listens on.
+#![expect(
+    clippy::unwrap_used,
+    reason = "a helper that cannot set the test up should fail it on the spot"
+)]
 
 use std::net::{IpAddr, Ipv4Addr};
 

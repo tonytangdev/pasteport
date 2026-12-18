@@ -1,0 +1,5 @@
+# Pinned so that a new compiler's new lints arrive in a deliberate commit,
+# not as a red build on an unrelated change.
+[toolchain]
+channel = "1.98.1"
+components = ["clippy", "rustfmt"]

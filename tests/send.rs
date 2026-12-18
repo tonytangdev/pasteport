@@ -1,4 +1,8 @@
 //! The HTTP API, with a fake desktop behind it.
+#![expect(
+    clippy::unwrap_used,
+    reason = "a helper that cannot set the test up should fail it on the spot"
+)]
 
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
@@ -24,7 +28,8 @@ async fn send_with_headers(
     body: &str,
     headers: &[(&str, &str)],
 ) -> (StatusCode, String) {
-    let app = pasteport::app(desktop.clone(), [PHONE.parse().unwrap()]);
+    let desktop: Arc<FakeDesktop> = Arc::clone(desktop);
+    let app = pasteport::app(desktop, [PHONE.parse().unwrap()]);
     let peer: IpAddr = from.parse().unwrap();
     let mut builder = Request::post("/send");
     for (name, value) in headers {

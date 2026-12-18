@@ -54,12 +54,14 @@ class SendActivity : Activity() {
         }
     }
 
+    /** How the Quick Settings tile asks for the clipboard to be sent. */
     companion object {
+        /** Marks an intent that asks for the clipboard, not shared text, to be sent. */
         const val ACTION_SEND_CLIPBOARD = "io.github.tonytangdev.pasteport.action.SEND_CLIPBOARD"
 
-        fun clipboardIntent(context: Context): Intent =
-            Intent(context, SendActivity::class.java)
-                .setAction(ACTION_SEND_CLIPBOARD)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        /** An intent that sends the clipboard to the computer. */
+        fun clipboardIntent(context: Context): Intent = Intent(context, SendActivity::class.java)
+            .setAction(ACTION_SEND_CLIPBOARD)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

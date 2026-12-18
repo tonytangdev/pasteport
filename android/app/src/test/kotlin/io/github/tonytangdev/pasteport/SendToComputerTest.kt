@@ -1,10 +1,10 @@
 package io.github.tonytangdev.pasteport
 
 import com.sun.net.httpserver.HttpServer
-import java.net.InetSocketAddress
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.net.InetSocketAddress
 
 /** Sending to a computer, with a stand-in computer on the other end. */
 class SendToComputerTest {
@@ -110,12 +110,18 @@ class SendToComputerTest {
 
     @Test
     fun `sending before a computer is chosen asks for one`() {
-        assertEquals(Delivery.Failed("Open pasteport and enter your computer's address first"), sendToComputer("  ", "482913"))
+        assertEquals(
+            Delivery.Failed("Open pasteport and enter your computer's address first"),
+            sendToComputer("  ", "482913"),
+        )
     }
 
     @Test
     fun `an address that cannot be a computer is rejected`() {
-        assertEquals(Delivery.Failed("That computer address does not look right"), sendToComputer("not an address", "482913"))
+        assertEquals(
+            Delivery.Failed("That computer address does not look right"),
+            sendToComputer("not an address", "482913"),
+        )
     }
 
     @Test

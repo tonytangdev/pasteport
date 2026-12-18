@@ -28,7 +28,9 @@ import kotlin.concurrent.thread
  * reachable in the background while it shows a permanent notification, which
  * is why this is a foreground service.
  */
-class ReceiveService : Service(), Phone {
+class ReceiveService :
+    Service(),
+    Phone {
     private val mainThread = Handler(Looper.getMainLooper())
     private val arrivalIds = AtomicInteger(FIRST_ARRIVAL_ID)
     private var listening: ServerSocket? = null
@@ -37,15 +39,23 @@ class ReceiveService : Service(), Phone {
         super.onCreate()
         val notifications = getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(
-            NotificationChannel(LISTENING_CHANNEL, "Listening", NotificationManager.IMPORTANCE_MIN),
+            NotificationChannel(
+                LISTENING_CHANNEL,
+                getString(R.string.channel_listening),
+                NotificationManager.IMPORTANCE_MIN,
+            ),
         )
         notifications.createNotificationChannel(
-            NotificationChannel(ARRIVALS_CHANNEL, "From your computer", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(
+                ARRIVALS_CHANNEL,
+                getString(R.string.from_your_computer),
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
         )
 
         val listeningNotice = Notification.Builder(this, LISTENING_CHANNEL)
             .setSmallIcon(R.drawable.ic_send)
-            .setContentTitle("Listening for your computer")
+            .setContentTitle(getString(R.string.listening_for_your_computer))
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -86,7 +96,7 @@ class ReceiveService : Service(), Phone {
     }
 
     override fun copy(text: String) {
-        val clip = ClipData.newPlainText("From your computer", text).apply {
+        val clip = ClipData.newPlainText(getString(R.string.from_your_computer), text).apply {
             // Often a password or a code: keep it out of the clipboard preview.
             description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
         }
@@ -95,7 +105,7 @@ class ReceiveService : Service(), Phone {
         }
         announce(
             Notification.Builder(this, ARRIVALS_CHANNEL)
-                .setContentTitle("Copied from your computer")
+                .setContentTitle(getString(R.string.copied_from_your_computer))
                 .setTimeoutAfter(COPIED_NOTICE_MILLIS),
         )
     }
@@ -109,7 +119,7 @@ class ReceiveService : Service(), Phone {
         )
         announce(
             Notification.Builder(this, ARRIVALS_CHANNEL)
-                .setContentTitle("Link from your computer")
+                .setContentTitle(getString(R.string.link_from_your_computer))
                 // Only the site: the rest of a link can carry a sign-in token.
                 .setContentText(Uri.parse(link).host)
                 .setContentIntent(open)
@@ -122,7 +132,9 @@ class ReceiveService : Service(), Phone {
             .notify(arrivalIds.getAndIncrement(), notice.setSmallIcon(R.drawable.ic_send).build())
     }
 
+    /** How the rest of the app starts the listener. */
     companion object {
+        /** The port every pasteport device listens on. */
         const val PORT = 7777
         private const val LISTENING_CHANNEL = "listening"
         private const val ARRIVALS_CHANNEL = "arrivals"
@@ -131,6 +143,7 @@ class ReceiveService : Service(), Phone {
         private const val COPIED_NOTICE_MILLIS = 4000L
         private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
+        /** Starts listening, if not already. Safe to call again. */
         fun start(context: Context) {
             context.startForegroundService(Intent(context, ReceiveService::class.java))
         }

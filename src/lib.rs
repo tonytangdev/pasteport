@@ -16,11 +16,39 @@ pub use outgoing::{Device, send_clipboard_to};
 
 /// What the agent can do to the computer it runs on.
 pub trait Desktop: Send + Sync {
+    /// Opens a web link in the default browser.
+    ///
+    /// # Errors
+    ///
+    /// The reason the link could not be opened, for the log.
     fn open_url(&self, url: &str) -> Result<(), String>;
+
+    /// Puts text on the clipboard, replacing what was there.
+    ///
+    /// # Errors
+    ///
+    /// The reason the text could not be copied, for the log.
     fn copy_text(&self, text: &str) -> Result<(), String>;
+
     /// The text on the clipboard; empty when it holds none.
+    ///
+    /// # Errors
+    ///
+    /// The reason the clipboard could not be read, for the log.
     fn read_text(&self) -> Result<String, String>;
+
+    /// Tells the person at this computer what just happened, in one line.
     fn notify(&self, message: &str);
+}
+
+/// Writes a problem to the agent's log. The only place the library prints, so
+/// that what was sent (often a password) has one door it must never go through.
+#[expect(
+    clippy::print_stderr,
+    reason = "standard error is the agent's log until it has a real one"
+)]
+pub(crate) fn log_problem(reason: &str) {
+    eprintln!("pasteport: {reason}");
 }
 
 #[derive(Clone)]
@@ -88,7 +116,7 @@ async fn send(
             (StatusCode::OK, reply)
         }
         Err(reason) => {
-            eprintln!("pasteport: {reason}");
+            log_problem(&reason);
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "the computer could not do that",
@@ -126,6 +154,7 @@ pub fn tailscale_address(machine_addresses: impl IntoIterator<Item = IpAddr>) ->
 ///
 /// That range is shared with some carrier networks, so this is necessary, not
 /// sufficient: it does not prove the address belongs to the tailnet.
+#[must_use]
 pub fn in_tailscale_range(address: Ipv4Addr) -> bool {
     let [first, second, ..] = address.octets();
     first == 100 && second & 0b1100_0000 == 64

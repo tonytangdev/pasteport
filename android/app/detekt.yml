@@ -1,0 +1,61 @@
+# detekt's defaults, plus the changes below. Any finding fails the build.
+# A rule is switched off here only with the reason written next to it; a
+# single exception in code is `@Suppress("Rule")` with a comment saying why.
+
+comments:
+  # Public names carry a doc comment, as `missing_docs` demands on the Rust side.
+  UndocumentedPublicClass:
+    active: true
+  UndocumentedPublicFunction:
+    active: true
+  UndocumentedPublicProperty:
+    active: true
+
+exceptions:
+  NotImplementedDeclaration:
+    active: true
+  ObjectExtendsThrowable:
+    active: true
+
+naming:
+  # Off: files are named for what they do (Sending, Receiving) and hold the
+  # functions that do it next to the one type they return.
+  MatchingDeclarationName:
+    active: false
+
+potential-bugs:
+  ExitOutsideMain:
+    active: true
+  UnconditionalJumpStatementInLoop:
+    active: true
+  LateinitUsage:
+    active: true
+
+style:
+  # Off: early returns are how this code refuses bad input, one line per
+  # reason. Size is held down by LongMethod and CyclomaticComplexMethod.
+  ReturnCount:
+    active: false
+  DataClassShouldBeImmutable:
+    active: true
+  DoubleNegativeLambda:
+    active: true
+  MandatoryBracesLoops:
+    active: true
+  MultilineLambdaItParameter:
+    active: true
+  OptionalUnit:
+    active: true
+  PreferToOverPairSyntax:
+    active: true
+  UnderscoresInNumericLiterals:
+    active: true
+  UnnecessaryParentheses:
+    active: true
+  UntilInsteadOfRangeTo:
+    active: true
+  UseEmptyCounterpart:
+    active: true
+  # Leftover work is tracked in issues, not in comments.
+  ForbiddenComment:
+    active: true
