@@ -11,14 +11,22 @@ sealed interface PairingStep {
     /** Both screens show [code]; the person says whether they are the same. */
     data class Compare(val computer: String, val code: String) : PairingStep
 
-    data class Paired(val computer: PairedComputer) : PairingStep
+    /**
+     * [lastAddress] is where [computer] was on the Wi-Fi, if it was found there,
+     * and [tailscale] where it is when away, if it has Tailscale.
+     */
+    data class Paired(
+        val computer: PairedComputer,
+        val lastAddress: InetSocketAddress?,
+        val tailscale: InetSocketAddress?,
+    ) : PairingStep
 
     /** [reason] is shown to the person as it is. */
     data class Failed(val reason: String) : PairingStep
 }
 
-/** This phone, as the computer gets to know it. */
-class Me(val name: String, val identifier: String)
+/** This phone, as the computer gets to know it. [tailscale] is its address there, if it has one. */
+class Me(val name: String, val identifier: String, val tailscale: String?)
 
 /**
  * One attempt to pair with the computer at [address], as
@@ -60,32 +68,38 @@ class Pairing(
     /** The person here has confirmed; waits until the one at the computer has too. */
     fun confirm(): PairingStep = attempt {
         repeat(MOST_QUESTIONS) {
-            val reply = ask("/pair/confirm", "")
+            val reply = ask("/pair/confirm", "", me.tailscale)
             when (reply.status) {
                 HTTP_ACCEPTED -> pause()
-
-                HTTP_OK -> return@attempt PairingStep.Paired(
-                    PairedComputer(checkNotNull(computer), computerName, reply.line(0)),
-                )
-
+                HTTP_OK -> return@attempt paired(reply)
                 else -> return@attempt PairingStep.Failed("Pairing was cancelled on your computer")
             }
         }
         PairingStep.Failed("Nobody confirmed on your computer")
     }
 
-    /** Asks the same computer every time, or not at all. */
-    private fun ask(path: String, content: String): Reply = encryption.connect(address).use { connection ->
-        val expected = computer ?: connection.peer
-        if (connection.peer != expected) throw IOException("another computer answered")
-        computer = expected
-        connection.post(path, content)
+    private fun paired(reply: Reply): PairingStep {
+        val wasTyped = address.address.isOnTailnet
+        return PairingStep.Paired(
+            PairedComputer(checkNotNull(computer), computerName, reply.line(0)),
+            lastAddress = address.takeUnless { wasTyped },
+            tailscale = toldAddress(reply.tailscale) ?: address.takeIf { wasTyped },
+        )
     }
+
+    /** Asks the same computer every time, or not at all. */
+    private fun ask(path: String, content: String, tailscale: String? = null): Reply =
+        encryption.connect(address).use { connection ->
+            val expected = computer ?: connection.peer
+            if (connection.peer != expected) throw IOException("another computer answered")
+            computer = expected
+            connection.post(path, content, tailscale)
+        }
 
     private fun attempt(step: () -> PairingStep): PairingStep = try {
         step()
     } catch (_: IOException) {
-        PairingStep.Failed("Lost your computer. Are both on the same Wi-Fi?")
+        PairingStep.Failed("Lost your computer. Are both on the same Wi-Fi, or on Tailscale?")
     }
 
     private fun bytesOrNull(hex: String): ByteArray? = try {

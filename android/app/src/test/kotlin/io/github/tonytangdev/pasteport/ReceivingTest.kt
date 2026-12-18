@@ -27,10 +27,11 @@ class ReceivingTest {
             return !phoneIsBroken
         }
     }
+    private val tailnet = StandInTailnet(ownAddresses = listOf("100.64.0.20"))
     private val socket = TestDevices.phone.listen(0, InetAddress.getLoopbackAddress())
 
     private fun listen(computer: PairedComputer? = PairedComputer(TestDevices.macbook.fingerprint, "", "")) {
-        val receiver = Receiver(phone) { computer }
+        val receiver = Receiver(phone, tailnet) { computer }
         thread(isDaemon = true) { receiver.serve(socket) }
     }
 
@@ -149,6 +150,26 @@ class ReceivingTest {
 
         assertEquals(403, reply.status)
         assertEquals(emptyList<String>(), copied + offered)
+    }
+
+    @Test
+    fun `the computer and the phone swap Tailscale addresses with a send`() {
+        listen()
+
+        val reply = connect(TestDevices.macbook).use { it.post("/send", "482913", "100.64.0.10") }
+
+        assertEquals("100.64.0.20", reply.tailscale)
+        assertEquals(InetSocketAddress("100.64.0.10", DEVICE_PORT), tailnet.computersAddress)
+    }
+
+    @Test
+    fun `a stranger learns no address and leaves none`() {
+        listen()
+
+        val reply = connect(TestDevices.stranger).use { it.post("/send", "482913", "100.64.0.30") }
+
+        assertEquals(null, reply.tailscale)
+        assertEquals(null, tailnet.computersAddress)
     }
 
     @Test

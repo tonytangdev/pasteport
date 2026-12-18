@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.LinearLayout
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
@@ -30,38 +32,57 @@ class SettingsActivity : ColumnActivity() {
         stopLooking()
         val status = text(problem ?: getString(R.string.pair_looking), BODY_TEXT_SP)
         val found = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        show(text(getString(R.string.pair_how), BODY_TEXT_SP), found, status)
+        val typed = field(getString(R.string.pair_address))
+        show(
+            text(getString(R.string.pair_how), BODY_TEXT_SP),
+            found,
+            status,
+            text(getString(R.string.pair_by_address), BODY_TEXT_SP),
+            typed,
+            button(getString(R.string.pair_connect)) { pairWithTyped(typed.text.toString()) },
+        )
         val listed = mutableSetOf<String>()
         search = DiscoveryService(this).look { sighting ->
             runOnUiThread {
                 if (sighting.isAdding && listed.add(sighting.name)) {
-                    found.addView(button(sighting.name) { pairWith(sighting) })
+                    found.addView(button(sighting.name) { pairWith { sighting.address } })
                 }
             }
         }
     }
 
-    private fun pairWith(sighting: Sighting) {
+    private fun pairWithTyped(typed: String) = pairWith {
+        tailnetAddress(typed) { InetAddress.getAllByName(it).toList() }
+    }
+
+    /** [find] may look a name up, so it is called off the main thread. */
+    private fun pairWith(find: () -> InetSocketAddress?) {
         stopLooking()
         show(text(getString(R.string.pair_connecting), BODY_TEXT_SP))
         thread {
+            val address = find()
+            if (address == null) {
+                runOnUiThread { showComputers(getString(R.string.pair_not_found)) }
+                return@thread
+            }
             val encryption = Settings(this).encryption
             val pairing = Pairing(
                 encryption,
-                sighting.address,
-                Settings(this).me(encryption),
+                address,
+                Settings(this).me(encryption, DiscoveryService(this)),
                 random = { ByteArray(SECRET_BYTES).also(SecureRandom()::nextBytes) },
                 pause = { Thread.sleep(BETWEEN_QUESTIONS_MILLIS) },
             )
-            follow(pairing, sighting, pairing.begin())
+            follow(pairing, pairing.begin())
         }
     }
 
-    private fun follow(pairing: Pairing, sighting: Sighting, step: PairingStep) {
+    private fun follow(pairing: Pairing, step: PairingStep) {
         if (step is PairingStep.Paired) {
             Settings(this).run {
                 computer = step.computer
-                lastAddress = sighting.address
+                lastAddress = step.lastAddress
+                tailscaleAddress = step.tailscale
             }
             // Now that there is a computer, it has to be able to find this phone.
             ReceiveService.start(this)
@@ -77,7 +98,7 @@ class SettingsActivity : ColumnActivity() {
                     text(step.code.chunked(CODE_GROUP).joinToString(" "), CODE_TEXT_SP),
                     button(getString(R.string.pair_same)) {
                         show(text(getString(R.string.pair_waiting), BODY_TEXT_SP))
-                        thread { follow(pairing, sighting, pairing.confirm()) }
+                        thread { follow(pairing, pairing.confirm()) }
                     },
                     button(getString(R.string.pair_cancel)) { showComputers() },
                 )

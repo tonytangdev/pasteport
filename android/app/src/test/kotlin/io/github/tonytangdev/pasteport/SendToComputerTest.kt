@@ -12,13 +12,21 @@ class SendToComputerTest {
     private val started = mutableListOf<StandInComputer>()
 
     private fun computerThatReplies(status: Int, reply: String, identity: Encryption = TestDevices.macbook) =
-        StandInComputer(identity) { _, _ -> status to reply }.also { started += it }
+        StandInComputer(identity, tailscale = "100.64.0.10") { _, _ -> status to reply }.also { started += it }
 
     private class StandInNeighbourhood(
         override var lastAddress: InetSocketAddress? = null,
         private val found: InetSocketAddress? = null,
-    ) : Neighbourhood {
-        override fun find(identifier: String) = found.takeIf { identifier == "c0ffee" }
+        tailscale: InetSocketAddress? = null,
+        override val isOnLocalNetwork: Boolean = true,
+    ) : Neighbourhood,
+        Tailnet by StandInTailnet(tailscale, listOf("192.168.1.20", "100.64.0.20")) {
+        var searches = 0
+
+        override fun find(identifier: String, patienceMillis: Int): InetSocketAddress? {
+            searches++
+            return found.takeIf { identifier == "c0ffee" }
+        }
     }
 
     private fun send(content: String, neighbourhood: Neighbourhood, computer: PairedComputer? = macbook) =
@@ -82,6 +90,80 @@ class SendToComputerTest {
         val computer = computerThatReplies(200, "copied")
 
         assertEquals(Delivery.Copied, send("482913", StandInNeighbourhood(lastAddress = computer.address)))
+    }
+
+    @Test
+    fun `a computer that is not nearby is reached over Tailscale`() {
+        val gone = computerThatReplies(200, "copied").apply { close() }
+        val computer = computerThatReplies(200, "copied")
+        val neighbourhood = StandInNeighbourhood(gone.address, tailscale = computer.address)
+
+        assertEquals(Delivery.Copied, send("482913", neighbourhood))
+
+        assertEquals("the Wi-Fi comes first", 1, neighbourhood.searches)
+        assertEquals("only the Wi-Fi has a last address", gone.address, neighbourhood.lastAddress)
+    }
+
+    @Test
+    fun `on mobile data the computer is not searched for`() {
+        val computer = computerThatReplies(200, "copied")
+        val neighbourhood = StandInNeighbourhood(tailscale = computer.address, isOnLocalNetwork = false)
+
+        assertEquals(Delivery.Copied, send("482913", neighbourhood))
+
+        assertEquals(0, neighbourhood.searches)
+    }
+
+    @Test
+    fun `a nearby computer is not sent to over Tailscale`() {
+        val nearby = computerThatReplies(500, "the computer could not do that")
+        val away = computerThatReplies(200, "copied")
+
+        send("482913", StandInNeighbourhood(found = nearby.address, tailscale = away.address))
+
+        assertEquals(1 to 0, nearby.heard.size to away.heard.size)
+    }
+
+    @Test
+    fun `someone else nearby does not keep the computer from being reached`() {
+        val impostor = computerThatReplies(200, "copied", TestDevices.stranger)
+        val computer = computerThatReplies(200, "copied")
+
+        val delivery = send("482913", StandInNeighbourhood(found = impostor.address, tailscale = computer.address))
+
+        assertEquals(Delivery.Copied, delivery)
+        assertEquals(0, impostor.heard.size)
+    }
+
+    @Test
+    fun `someone else at the Tailscale address is sent nothing`() {
+        val impostor = computerThatReplies(200, "copied", TestDevices.stranger)
+
+        val delivery = send("hunter2", StandInNeighbourhood(tailscale = impostor.address))
+
+        assertTrue(reasonOf(delivery).startsWith("Nothing was sent"))
+        assertEquals(0, impostor.heard.size)
+    }
+
+    @Test
+    fun `a phone paired long ago swaps addresses with its next send`() {
+        val computer = computerThatReplies(200, "copied")
+        val neighbourhood = StandInNeighbourhood(found = computer.address)
+
+        send("482913", neighbourhood)
+
+        assertEquals("100.64.0.20", computer.heard.single().tailscale)
+        assertEquals(InetSocketAddress("100.64.0.10", DEVICE_PORT), neighbourhood.computersAddress)
+    }
+
+    @Test
+    fun `an address outside the tailnet is not believed`() {
+        val tailnet = StandInTailnet()
+
+        listOf("192.168.1.10", "100.128.0.1", "example.com", "100.64.0", "100.64.0.999", "", null).forEach {
+            tailnet.hear(it)
+            assertEquals(it, null, tailnet.computersAddress)
+        }
     }
 
     @Test

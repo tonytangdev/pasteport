@@ -29,14 +29,24 @@ class Settings(private val context: Context) {
             .putString(NAME, value?.name)
             .apply()
 
+    /** Where the computer was last on the Wi-Fi. */
     var lastAddress: InetSocketAddress?
-        get() = preferences.getString(LAST_HOST, null)?.let {
-            InetSocketAddress(InetAddress.getByName(it), preferences.getInt(LAST_PORT, DEVICE_PORT))
-        }
-        set(value) = preferences.edit()
-            .putString(LAST_HOST, value?.address?.hostAddress)
-            .putInt(LAST_PORT, value?.port ?: DEVICE_PORT)
-            .apply()
+        get() = address(LAST_HOST, LAST_PORT)
+        set(value) = keep(value, LAST_HOST, LAST_PORT)
+
+    /** Where the computer is when away. */
+    var tailscaleAddress: InetSocketAddress?
+        get() = address(TAILSCALE_HOST, TAILSCALE_PORT)
+        set(value) = keep(value, TAILSCALE_HOST, TAILSCALE_PORT)
+
+    private fun address(host: String, port: String): InetSocketAddress? = preferences.getString(host, null)?.let {
+        InetSocketAddress(InetAddress.getByName(it), preferences.getInt(port, DEVICE_PORT))
+    }
+
+    private fun keep(address: InetSocketAddress?, host: String, port: String) = preferences.edit()
+        .putString(host, address?.address?.hostAddress)
+        .putInt(port, address?.port ?: DEVICE_PORT)
+        .apply()
 
     val encryption: Encryption
         get() = synchronized(KEY) {
@@ -46,9 +56,10 @@ class Settings(private val context: Context) {
         }
 
     /** This phone, as a computer gets to know it. */
-    fun me(encryption: Encryption) = Me(
+    fun me(encryption: Encryption, tailnet: Tailnet) = Me(
         android.provider.Settings.Global.getString(context.contentResolver, "device_name") ?: Build.MODEL,
         encryption.fingerprint.hex.take(IDENTIFIER_LENGTH),
+        tailnet.ownAddress,
     )
 
     /** In hardware where the phone has it; the key cannot be copied out. */
@@ -74,5 +85,7 @@ class Settings(private val context: Context) {
         const val NAME = "computer_name"
         const val LAST_HOST = "computer_last_host"
         const val LAST_PORT = "computer_last_port"
+        const val TAILSCALE_HOST = "computer_tailscale_host"
+        const val TAILSCALE_PORT = "computer_tailscale_port"
     }
 }

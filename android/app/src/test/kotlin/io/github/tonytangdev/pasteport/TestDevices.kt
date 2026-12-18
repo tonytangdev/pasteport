@@ -49,9 +49,18 @@ object TestDevices {
 }
 
 /** A computer that answers each request with [answer], and remembers what it heard. */
-class StandInComputer(identity: Encryption, private val answer: (path: String, body: String) -> Pair<Int, String>) :
-    AutoCloseable {
-    class Heard(val from: Fingerprint, val path: String, val contentType: String?, val body: String)
+class StandInComputer(
+    identity: Encryption,
+    private val tailscale: String? = null,
+    private val answer: (path: String, body: String) -> Pair<Int, String>,
+) : AutoCloseable {
+    class Heard(
+        val from: Fingerprint,
+        val path: String,
+        val contentType: String?,
+        val body: String,
+        val tailscale: String?,
+    )
 
     val heard = mutableListOf<Heard>()
     private val server = HttpsServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
@@ -64,7 +73,9 @@ class StandInComputer(identity: Encryption, private val answer: (path: String, b
             val body = exchange.requestBody.readBytes().toString(Charsets.UTF_8)
             val path = exchange.requestURI.path
             val caller = Fingerprint.of((exchange as HttpsExchange).sslSession.peerCertificates.first())
-            heard += Heard(caller, path, exchange.requestHeaders.getFirst("Content-Type"), body)
+            val told = exchange.requestHeaders.getFirst(TAILSCALE_HEADER)
+            heard += Heard(caller, path, exchange.requestHeaders.getFirst("Content-Type"), body, told)
+            tailscale?.let { exchange.responseHeaders.add(TAILSCALE_HEADER, it) }
             val (status, reply) = answer(path, body)
             val bytes = reply.toByteArray()
             exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
@@ -75,4 +86,12 @@ class StandInComputer(identity: Encryption, private val answer: (path: String, b
     val address: InetSocketAddress = server.address
 
     override fun close() = server.stop(0)
+}
+
+/** Remembers one address; [ownAddresses] are the phone's. */
+class StandInTailnet(
+    override var computersAddress: InetSocketAddress? = null,
+    ownAddresses: List<String> = emptyList(),
+) : Tailnet {
+    override val ownAddresses: List<InetAddress> = ownAddresses.map(InetAddress::getByName)
 }
