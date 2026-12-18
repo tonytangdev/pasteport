@@ -51,7 +51,7 @@ between them, owned by the core.
 | | Core | Port | Adapters |
 |---|---|---|---|
 | Desktop agent | every other file in `src/` | `Desktop`, `Person`, `Memory`, `Courier` | `src/main.rs`, `src/adapters/`; stand-ins in tests |
-| Android app | every other main source file | `Phone` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; the stand-in phone in tests |
+| Android app | every other main source file | `Phone`, `Neighbourhood` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`; stand-ins in tests |
 | iOS app | `ios/PasteportKit/Sources/PasteportCore/` | `Tailnet` | every other source file in `ios/`; `StandInTailnet` in tests |
 
 A file is core unless its name or folder makes it an adapter, so new code
@@ -97,7 +97,7 @@ Tests go through the agreed seams, with real sockets on localhost:
   `tests/pairing.rs`, `ReceivingTest.kt`). The listener stand-in there lets a test choose which
   address a send comes from.
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
-  `SendToComputerTest.kt`, `SendToComputerTests.swift`).
+  `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`).
 - **Starting**: the desktop agent's command line and the address it listens on
   (`tests/starting.rs`), which need no socket.
 
