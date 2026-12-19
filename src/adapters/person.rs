@@ -3,17 +3,21 @@
 use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use phonepaste::Person;
 
-pub(crate) struct AtThisComputer;
+/// A code that the person has to compare, and what to call with their answer.
+pub(crate) struct Question {
+    pub(crate) code: String,
+    pub(crate) answer: Box<dyn FnOnce(bool) + Send>,
+}
 
-impl Person for AtThisComputer {
-    fn compare_codes(&self, phone: &str, code: &str, answer: Box<dyn FnOnce(bool) + Send>) {
-        let (first, last) = code.split_at_checked(3).unwrap_or((code, ""));
-        let question = format!(
-            "{phone} wants to pair with this computer.\n\n{first} {last}\n\n\
-             Does {phone} show the same code?"
-        );
-        // Waits for a person, which the connection must not.
-        std::thread::spawn(move || answer(ask(&question)));
+pub(crate) struct AtThisComputer<Ask> {
+    /// Must not wait for the answer: the phone's connection waits for it.
+    pub(crate) ask: Ask,
+}
+
+impl<Ask: Fn(Question) + Send + Sync> Person for AtThisComputer<Ask> {
+    fn compare_codes(&self, _phone: &str, code: &str, answer: Box<dyn FnOnce(bool) + Send>) {
+        let code = code.to_owned();
+        (self.ask)(Question { code, answer });
     }
 
     fn random(&self) -> Option<[u8; 32]> {
@@ -21,33 +25,6 @@ impl Person for AtThisComputer {
         SystemRandom::new().fill(&mut bytes).ok()?;
         Some(bytes)
     }
-}
-
-/// The question is passed as an argument, never spliced into the script: it
-/// holds a name that a stranger can choose.
-#[cfg(target_os = "macos")]
-fn ask(question: &str) -> bool {
-    const YES: &str = "Same code";
-    std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", "on run argv"])
-        .args(["-e", "activate"])
-        .args([
-            "-e",
-            "display dialog (item 1 of argv) with title \"PhonePaste\" \
-             buttons {\"Cancel\", (item 2 of argv)} cancel button 1 giving up after 120",
-        ])
-        .args(["-e", "end run", "--", question, YES])
-        .output()
-        .is_ok_and(|said| {
-            // Giving up names no button.
-            String::from_utf8_lossy(&said.stdout).contains(&format!("button returned:{YES}"))
-        })
-}
-
-#[cfg(not(target_os = "macos"))]
-fn ask(_question: &str) -> bool {
-    eprintln!("phonepaste: pairing is only possible on a Mac so far");
-    false
 }
 
 /// What phones show while they look for this computer.

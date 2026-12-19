@@ -1,5 +1,6 @@
 //! `PhonePaste`: send a link or a piece of text to this computer from a paired device.
 
+mod adding;
 mod devices;
 mod identity;
 mod options;
@@ -9,8 +10,10 @@ mod receiving;
 mod receiving_paired;
 mod starting;
 mod tailnet;
+mod transcript;
 mod wifi;
 
+pub use adding::Adding;
 pub use devices::{Devices, Memory, PairedDevice};
 pub use identity::Fingerprint;
 pub use options::Options;
