@@ -3,7 +3,7 @@
 use std::io;
 use std::sync::Arc;
 
-use phonepaste::{Devices, Fingerprint, Me, Options, Outbox, Pairing, Ready};
+use phonepaste::{Devices, Fingerprint, Me, Options, Outbox, Pairing, Ready, Shortcut};
 
 use super::bonjour::{self, Nearby};
 use super::courier::ToDevices;
@@ -72,8 +72,8 @@ impl Agent {
         }
     }
 
-    pub(crate) fn send_clipboard(&self) {
-        let Some(device) = self.devices.hotkey_goes_to() else {
+    pub(crate) fn send_clipboard(&self, shortcut: Shortcut) {
+        let Some(device) = self.devices.device_for(shortcut) else {
             return;
         };
         let courier = ToDevices {

@@ -1,8 +1,11 @@
 //! The devices this computer is paired with, and what it remembers of them.
 
+mod text;
+
 use std::net::Ipv4Addr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use crate::shortcut::NUMBERS;
 use crate::tailnet::told_address;
 use crate::{Failure, Fingerprint, log_problem};
 
@@ -18,6 +21,8 @@ pub struct PairedDevice {
     /// Whether it comes to ask for what was sent to it, as an iPhone does,
     /// which cannot listen.
     pub collects: bool,
+    /// The key that always sends to it. Given when it is remembered.
+    pub number: Option<u8>,
 }
 
 impl PairedDevice {
@@ -40,6 +45,26 @@ struct Known {
     devices: Vec<PairedDevice>,
     hotkey_goes_to: Option<Fingerprint>,
     wifi_off: bool,
+}
+
+impl Known {
+    /// Gives every device a number of its own, also one that cannot receive yet:
+    /// keys that do nothing would not say why. One that has a number keeps it whatever happens to the others: the keys are pressed by
+    /// habit, and must not send a password elsewhere one day.
+    fn number_devices(&mut self) {
+        let mut free: Vec<u8> = NUMBERS
+            .filter(|n| self.devices.iter().all(|d| d.number != Some(*n)))
+            .rev()
+            .collect();
+        // The low ones are for devices that can be sent to now.
+        for can_receive in [true, false] {
+            for device in &mut self.devices {
+                if device.number.is_none() && device.can_receive() == can_receive {
+                    device.number = free.pop();
+                }
+            }
+        }
+    }
 }
 
 #[expect(
@@ -73,7 +98,7 @@ impl Devices {
             .any(|d| d.fingerprint == *fingerprint)
     }
 
-    /// The one device the hotkey sends to: never several, since the clipboard
+    /// The one device the usual hotkey sends to: never several, since the clipboard
     /// may hold a password.
     #[must_use]
     pub fn hotkey_goes_to(&self) -> Option<PairedDevice> {
@@ -91,10 +116,17 @@ impl Devices {
             if known.hotkey_goes_to.is_none() && device.can_receive() {
                 known.hotkey_goes_to = Some(device.fingerprint);
             }
-            known
+            let before = known
                 .devices
-                .retain(|d| d.fingerprint != device.fingerprint);
-            known.devices.push(device);
+                .iter_mut()
+                .find(|d| d.fingerprint == device.fingerprint);
+            if let Some(before) = before {
+                let number = before.number;
+                *before = PairedDevice { number, ..device };
+            } else {
+                known.devices.push(device);
+            }
+            known.number_devices();
         });
     }
 
@@ -168,100 +200,5 @@ impl Devices {
     fn known(&self) -> MutexGuard<'_, Known> {
         // Every change is complete before the lock is let go.
         self.known.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-const WIFI_OFF: &str = "wifi off";
-const TAILSCALE: &str = "tailscale ";
-const COLLECTS: &str = "collects ";
-
-/// One device a line: fingerprint, whether the hotkey sends to it, identifier,
-/// name. The name comes last because it may hold spaces. A Tailscale address and
-/// collecting have lines of their own, after the device, which older versions
-/// skip.
-impl Known {
-    fn place(&mut self, device: &Fingerprint, address: Ipv4Addr) {
-        for known in &mut self.devices {
-            if known.fingerprint == *device {
-                known.tailscale = Some(address);
-            }
-        }
-    }
-
-    fn from_text(text: &str) -> Self {
-        let mut known = Self::default();
-        for line in text.lines() {
-            if line == WIFI_OFF {
-                known.wifi_off = true;
-                continue;
-            }
-            if let Some((device, address)) = line
-                .strip_prefix(TAILSCALE)
-                .and_then(|rest| rest.split_once(' '))
-                .and_then(|(d, a)| Fingerprint::from_hex(d).zip(told_address(a)))
-            {
-                known.place(&device, address);
-                continue;
-            }
-            if let Some(device) = line.strip_prefix(COLLECTS).and_then(Fingerprint::from_hex) {
-                for known in &mut known.devices {
-                    known.collects |= known.fingerprint == device;
-                }
-                continue;
-            }
-            let mut parts = line.splitn(4, ' ');
-            let (Some(fingerprint), Some(hotkey), Some(identifier), Some(name)) = (
-                parts.next().and_then(Fingerprint::from_hex),
-                parts.next(),
-                parts.next(),
-                parts.next(),
-            ) else {
-                continue;
-            };
-            if hotkey == "hotkey" {
-                known.hotkey_goes_to = Some(fingerprint);
-            }
-            known.devices.push(PairedDevice {
-                fingerprint,
-                name: name.to_owned(),
-                identifier: (identifier != "-").then(|| identifier.to_owned()),
-                tailscale: None,
-                collects: false,
-            });
-        }
-        known
-    }
-
-    fn to_text(&self) -> String {
-        let wifi = if self.wifi_off {
-            format!("{WIFI_OFF}\n")
-        } else {
-            String::new()
-        };
-        self.devices
-            .iter()
-            .map(|device| {
-                let hotkey = if self.hotkey_goes_to == Some(device.fingerprint) {
-                    "hotkey"
-                } else {
-                    "-"
-                };
-                let identifier = device.identifier.as_deref().unwrap_or("-");
-                let tailscale = device.tailscale.map_or_else(String::new, |address| {
-                    format!("{TAILSCALE}{} {address}\n", device.fingerprint)
-                });
-                let collects = if device.collects {
-                    format!("{COLLECTS}{}\n", device.fingerprint)
-                } else {
-                    String::new()
-                };
-                format!(
-                    "{} {hotkey} {identifier} {}\n{tailscale}{collects}",
-                    device.fingerprint, device.name
-                )
-            })
-            .chain([wifi])
-            .collect::<Vec<_>>()
-            .concat()
     }
 }

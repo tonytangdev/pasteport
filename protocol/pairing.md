@@ -46,8 +46,7 @@ for what was sent to it, about once a second while its app is open:
 
 | Reply | Meaning |
 |---|---|
-| `200` | What was sent. The first line is `text`, or `link` and the site; all that follows is the content. |
-| `204` | Nothing was sent. |
+| `200` | The first line is `text`, or `link` and the site, and all that follows is what was sent. Or it is `nothing`, and the last of the keys that would send here, such as `V` or `2`. |
 | `403` | The device is not paired. |
 
 - The computer decides what counts as a link, by the same rule as for a `/send`.
@@ -56,7 +55,7 @@ for what was sent to it, about once a second while its app is open:
   the last thing for each device, in memory, for five minutes.
 - The first request tells the computer that this device can be sent to. Pairing
   stays as it is, so devices paired before this existed need not pair again.
-- `200` and `204` carry the computer's Tailscale address, as above. The request
+- Every `200` carries the computer's Tailscale address, as above. The request
   tries the same places as a `/send`, and stops where its body has left.
 
 ## Pairing

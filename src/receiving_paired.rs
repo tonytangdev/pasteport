@@ -101,10 +101,14 @@ async fn collect(
         return NOT_ALLOWED.into_response();
     }
     agent.devices.hear_collecting(&device);
-    match agent.outbox.take(&device) {
-        Some(content) => (agent.my_address(), handed_over(&content)).into_response(),
-        None => (StatusCode::NO_CONTENT, agent.my_address()).into_response(),
-    }
+    let reply = agent.outbox.take(&device).map_or_else(
+        || {
+            let shortcut = agent.devices.shortcut_to(&device);
+            shortcut.map_or_else(|| "nothing\n".to_owned(), |key| format!("nothing {key}\n"))
+        },
+        |content| handed_over(&content),
+    );
+    (agent.my_address(), reply).into_response()
 }
 
 type PairingReply = (StatusCode, String);

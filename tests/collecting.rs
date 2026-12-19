@@ -31,6 +31,14 @@ impl Courier for NoWayThere {
 
 fn iphone() -> PairedDevice {
     PairedDevice {
+        collects: true,
+        ..iphone_with_the_old_app()
+    }
+}
+
+/// Or with one that has not been opened since it was paired.
+fn iphone_with_the_old_app() -> PairedDevice {
+    PairedDevice {
         identifier: None,
         ..device("my-iphone")
     }
@@ -46,13 +54,17 @@ fn computer_paired_with(phones: &[PairedDevice]) -> Computer {
 
 /// The person presses the hotkey; gives what they are told.
 async fn send(computer: &Computer, clipboard: &str) -> String {
+    send_to(iphone(), computer, clipboard).await
+}
+
+async fn send_to(phone: PairedDevice, computer: &Computer, clipboard: &str) -> String {
     let desktop = FakeDesktop {
         clipboard: clipboard.into(),
         ..Default::default()
     };
     let (outbox, devices) = (Arc::clone(&computer.outbox), Arc::clone(&computer.devices));
     tokio::task::spawn_blocking(move || {
-        send_clipboard_to(&desktop, &NoWayThere, &outbox, &devices, &iphone());
+        send_clipboard_to(&desktop, &NoWayThere, &outbox, &devices, &phone);
         desktop.notifications().concat()
     })
     .await
@@ -61,6 +73,11 @@ async fn send(computer: &Computer, clipboard: &str) -> String {
 
 async fn collect(computer: &Computer, phone: &PairedDevice) -> (u16, String) {
     computer.hears(phone.fingerprint, "/collect", "").await
+}
+
+/// The reply when nothing was sent, with the key that would send to the phone.
+fn nothing(key: &str) -> (u16, String) {
+    (200, format!("nothing {key}\n"))
 }
 
 #[tokio::test]
@@ -72,7 +89,7 @@ async fn the_clipboard_waits_for_the_phone_and_is_handed_over_once() {
     assert!(told.contains("Open PhonePaste on my-iphone"), "{told}");
     let arrived = collect(&computer, &iphone()).await;
     assert_eq!(arrived, (200, "text\npässwörd ☕\n密码".into()));
-    assert_eq!(collect(&computer, &iphone()).await, (204, String::new()));
+    assert_eq!(collect(&computer, &iphone()).await, nothing("V"));
 }
 
 #[tokio::test]
@@ -80,7 +97,7 @@ async fn a_phone_that_is_already_asking_gets_it_and_the_sender_is_told() {
     let computer = computer_paired_with(&[iphone()]);
 
     let (told, ()) = tokio::join!(send(&computer, "hello"), async {
-        while collect(&computer, &iphone()).await.0 != 200 {}
+        while collect(&computer, &iphone()).await == nothing("V") {}
     });
 
     assert_eq!(told, "Sent to my-iphone");
@@ -95,7 +112,7 @@ async fn only_the_last_thing_sent_is_handed_over() {
 
     let arrived = collect(&computer, &iphone()).await;
     assert_eq!(arrived, (200, "text\nsecond".into()));
-    assert_eq!(collect(&computer, &iphone()).await.0, 204);
+    assert_eq!(collect(&computer, &iphone()).await, nothing("V"));
 }
 
 #[tokio::test]
@@ -106,11 +123,11 @@ async fn nobody_but_the_chosen_phone_is_handed_anything() {
 
     send(&computer, "hunter2").await;
 
-    assert_eq!(collect(&computer, &other).await.0, 204);
+    assert_eq!(collect(&computer, &other).await, nothing("2"));
     let (status, reply) = collect(&computer, &stranger).await;
     assert_eq!(status, 403);
     assert!(!reply.contains("hunter2"));
-    assert_eq!(collect(&computer, &iphone()).await.0, 200);
+    assert_eq!(collect(&computer, &iphone()).await.1, "text\nhunter2");
 }
 
 #[tokio::test]
@@ -126,7 +143,7 @@ async fn every_shared_example_is_handed_over_as_the_link_or_text_it_is() {
         let (_, (_, arrived)) = tokio::join!(send(&computer, content), async {
             loop {
                 let reply = collect(&computer, &iphone()).await;
-                if reply.0 == 200 {
+                if reply != nothing("V") {
                     break reply;
                 }
             }
@@ -148,12 +165,12 @@ async fn more_than_the_phone_would_take_is_not_left_for_it() {
     let told = send(&computer, &"a".repeat(1024 * 1024 + 1)).await;
 
     assert!(told.starts_with("Nothing was sent"), "{told}");
-    assert_eq!(collect(&computer, &iphone()).await.0, 204);
+    assert_eq!(collect(&computer, &iphone()).await, nothing("V"));
 }
 
 #[tokio::test]
 async fn a_phone_that_comes_to_ask_is_offered_the_hotkey_also_after_a_restart() {
-    let computer = computer_paired_with(&[iphone()]);
+    let computer = computer_paired_with(&[iphone_with_the_old_app()]);
     assert_eq!(computer.devices.hotkey_goes_to(), None);
 
     collect(&computer, &iphone()).await;
@@ -170,11 +187,24 @@ async fn a_phone_that_comes_to_ask_is_offered_the_hotkey_also_after_a_restart() 
 async fn asking_does_not_take_the_hotkey_from_another_phone() {
     let computer = computer_paired_with(&[device("my-phone"), iphone()]);
 
-    collect(&computer, &iphone()).await;
+    assert_eq!(collect(&computer, &iphone()).await, nothing("2"));
 
     let chosen: Option<Fingerprint> = computer.devices.hotkey_goes_to().map(|d| d.fingerprint);
     assert_eq!(chosen, Some(device("my-phone").fingerprint));
     computer.devices.send_hotkey_to(&iphone().fingerprint);
     let chosen = computer.devices.hotkey_goes_to().map(|d| d.fingerprint);
     assert_eq!(chosen, Some(iphone().fingerprint));
+    assert_eq!(collect(&computer, &iphone()).await, nothing("V"));
+}
+
+#[tokio::test]
+async fn sending_to_a_phone_that_never_asked_says_what_to_do_and_keeps_nothing() {
+    let old = iphone_with_the_old_app();
+    let computer = computer_paired_with(std::slice::from_ref(&old));
+
+    let told = send_to(old.clone(), &computer, "hunter2").await;
+
+    assert!(told.contains("Update PhonePaste on my-iphone"), "{told}");
+    assert!(!told.contains("hunter2"));
+    assert_eq!(collect(&computer, &old).await, nothing("V"));
 }

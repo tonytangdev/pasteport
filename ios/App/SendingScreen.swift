@@ -9,6 +9,8 @@ struct SendingScreen: View {
 
     /// Nil until the computer was first asked.
     @State private var arrival: Arrival?
+    /// The last one of the keys that send here, once the computer has said so.
+    @State private var key: String?
     @Environment(\.scenePhase) private var scenePhase
     @State private var parcel: ParcelPlace?
     @State private var delivery: Delivery?
@@ -19,9 +21,9 @@ struct SendingScreen: View {
             parcel: parcel
         ) {
             ComputerSays(name: computer.name, delivery: outcome)
-            if outcome == nil, arrival?.isHere != true {
-                Text("Press ⌃⌥⌘V there to send its clipboard here.")
-                    .accessibilityLabel("Press Control Option Command V there to send its clipboard here.")
+            if let key, outcome == nil, arrival?.isHere != true {
+                Text("Press ⌃⌥⌘\(key) there to send its clipboard here.")
+                    .accessibilityLabel("Press Control Option Command \(key) there to send its clipboard here.")
                     .padding(.top, 6)
                     // Keeps its place, out of the way of the paper.
                     .opacity(isSending ? 0 : 1)
@@ -112,6 +114,7 @@ struct SendingScreen: View {
 
     private func take(_ new: Arrival) async {
         guard new.isHere else {
+            if case .nothing(let told) = new { key = told }
             if arrival?.isHere != true { arrival = new }
             return
         }
@@ -127,7 +130,7 @@ struct SendingScreen: View {
     }
 
     private func putAway() {
-        arrival = .nothing
+        arrival = .nothing(key: key)
         parcel = nil
     }
 

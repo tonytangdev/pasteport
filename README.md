@@ -35,7 +35,7 @@ silicon and Intel. To build it instead:
 With no device paired yet, a window shows how to set your phone up: scan the code in it
 to get PhonePaste there. The icon in the menu bar says what it is doing and holds the rest: adding and
 removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
-to (⌃⌥⌘V in the menu), and **Launch at login**. macOS asks once whether it may find devices on the
+to (⌃⌥⌘V in the menu), the number of each phone, and **Launch at login**. macOS asks once whether it may find devices on the
 local network; without that, phones cannot find it.
 
 ## Pair
@@ -55,6 +55,16 @@ name or address on the phone instead; the window shows the address under **It's 
 showing up**. The code is compared all the same.
 
 How it works is written down in [protocol/pairing.md](protocol/pairing.md).
+
+## Send to one of several phones
+
+**Ctrl+Option+Cmd+V** always sends to the phone picked in the menu. Each phone
+also has a number, shown next to its name there: **Ctrl+Option+Cmd+1** sends
+to the first, whichever one is picked. A phone keeps its number when another is removed;
+the next one you pair gets the lowest that is free.
+
+An iPhone or iPad says **(only sends so far)** there until a PhonePaste that can receive
+has been open on it. Its keys then tell you so instead of sending.
 
 ## Send from anywhere
 
@@ -161,8 +171,8 @@ To get there in one tap, add the **From computer** control to Control Center, to
 Screen or to the Action button. The same action is in Shortcuts.
 
 The computer keeps only the last thing you sent, in memory, for five minutes, and hands
-it to that device once. If the keys send to another phone, pick this one in PhonePaste's
-menu on the computer; it can be picked there once PhonePaste has been open on it.
+it to that device once. PhonePaste shows which keys send to this device; the computer
+gives it some the first time the app is open after pairing.
 
 ## Develop
 

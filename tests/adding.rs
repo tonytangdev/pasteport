@@ -11,7 +11,7 @@
 mod common;
 use common::computer::Computer;
 
-use phonepaste::{Adding, Fingerprint};
+use phonepaste::{Adding, Fingerprint, Shortcut};
 
 const NP: &str = "abababababababababababababababababababababababababababababababab";
 const CAN_RECEIVE: &str = "my-phone\nbeef\n";
@@ -71,13 +71,13 @@ async fn after_the_code_is_confirmed_here_it_is_the_phones_turn() {
 
 #[tokio::test]
 async fn only_a_phone_that_can_receive_is_offered_the_hotkey() {
-    for (body, hotkey) in [(CAN_RECEIVE, true), (ONLY_SENDS, false)] {
+    for (body, shortcut) in [(CAN_RECEIVE, Some(Shortcut::Usual)), (ONLY_SENDS, None)] {
         let computer = Computer::new();
 
         a_phone_pairs(&computer, body).await;
 
         let phone = "my-phone".into();
-        assert_eq!(told(&computer), Adding::Paired { phone, hotkey });
+        assert_eq!(told(&computer), Adding::Paired { phone, shortcut });
     }
 }
 

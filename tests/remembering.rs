@@ -12,7 +12,7 @@ mod common;
 use common::computer::Computer;
 use common::device;
 
-use phonepaste::{Announcement, Devices};
+use phonepaste::{Announcement, Devices, PairedDevice};
 
 #[test]
 fn devices_and_choices_survive_a_restart() {
@@ -26,8 +26,13 @@ fn devices_and_choices_survive_a_restart() {
 
     let restarted = Devices::recall(Box::new(computer.memory));
 
-    assert_eq!(restarted.all(), [tablet, device("my-phone")]);
-    assert_eq!(restarted.hotkey_goes_to(), Some(device("my-phone")));
+    tablet.number = Some(1);
+    let phone = PairedDevice {
+        number: Some(2),
+        ..device("my-phone")
+    };
+    assert_eq!(restarted.all(), [tablet, phone.clone()]);
+    assert_eq!(restarted.hotkey_goes_to(), Some(phone));
     assert!(!restarted.use_wifi());
 }
 

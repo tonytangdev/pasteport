@@ -9,6 +9,7 @@ mod outgoing;
 mod pairing;
 mod receiving;
 mod receiving_paired;
+mod shortcut;
 mod starting;
 mod tailnet;
 mod transcript;
@@ -23,6 +24,7 @@ pub use outgoing::{Courier, Parcel, Receipt, Route, Undelivered, send_clipboard_
 pub use pairing::{Me, Pairing, Person};
 pub use receiving::serve;
 pub use receiving_paired::serve_devices;
+pub use shortcut::Shortcut;
 pub use starting::Ready;
 pub use tailnet::TAILSCALE_HEADER;
 pub use wifi::{Announcement, admits, announcement, status};

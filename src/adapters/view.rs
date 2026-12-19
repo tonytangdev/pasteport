@@ -1,13 +1,13 @@
 //! What the menu shows, and what can be picked in it.
 
-use phonepaste::{Fingerprint, PairedDevice};
+use phonepaste::{Fingerprint, PairedDevice, Shortcut};
 
 #[derive(PartialEq, Eq)]
 pub(crate) struct View {
     pub(crate) status: String,
     pub(crate) about_scripts: Option<String>,
     pub(crate) devices: Vec<PairedDevice>,
-    pub(crate) hotkey_goes_to: Option<Fingerprint>,
+    pub(crate) shortcuts: Vec<(Shortcut, Fingerprint)>,
     pub(crate) use_wifi: bool,
     pub(crate) at_login: bool,
 }

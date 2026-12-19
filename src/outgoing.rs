@@ -95,6 +95,10 @@ pub fn send_clipboard_to(
 
 fn leave(outbox: &Outbox, device: &PairedDevice, content: &str) -> Result<String, String> {
     let name = &device.name;
+    // Short, or the notification cuts it off.
+    if !device.collects {
+        return Err(format!("Update PhonePaste on {name} first"));
+    }
     if content.len() > LARGEST_MESSAGE_BYTES {
         return Err("Nothing was sent: the clipboard holds more than 1 MiB".to_owned());
     }
@@ -102,7 +106,7 @@ fn leave(outbox: &Outbox, device: &PairedDevice, content: &str) -> Result<String
     Ok(if outbox.is_taken_soon(&device.fingerprint) {
         format!("Sent to {name}")
     } else {
-        format!("Open PhonePaste on {name} within 5 minutes to get it there")
+        format!("Open PhonePaste on {name} to get it")
     })
 }
 

@@ -3,11 +3,12 @@
 use std::time::{Duration, Instant};
 
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-use phonepaste::Options;
+use phonepaste::{Options, Shortcut};
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
 use super::agent::{Agent, receive_from_scripts};
+use super::hotkey;
 use super::person::Question;
 use super::shown::Shown;
 use super::tray::{Choice, Tray};
@@ -22,7 +23,7 @@ pub(crate) enum News {
     DevicesChanged,
     NotReceiving(String),
     Chosen(Choice),
-    HotkeyPressed,
+    HotkeyPressed(Shortcut),
     ToCompare(Question),
     Pressed(Pressed),
 }
@@ -145,8 +146,10 @@ fn start(
     });
     let told = tell.clone();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        if event.state == HotKeyState::Pressed {
-            told.send_event(News::HotkeyPressed).ok();
+        if event.state == HotKeyState::Pressed
+            && let Some(shortcut) = hotkey::pressed(event.id)
+        {
+            told.send_event(News::HotkeyPressed(shortcut)).ok();
         }
     }));
 }

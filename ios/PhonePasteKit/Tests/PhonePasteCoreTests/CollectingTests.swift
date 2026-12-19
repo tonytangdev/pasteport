@@ -38,14 +38,14 @@ struct CollectingTests {
     private func standIn(_ replies: [(Int, String)?], tailscale: String? = nil) async throws -> StandInComputer {
         let left = Mutex(replies)
         return try await StandInComputer(as: macbook, tailscale: tailscale) { _ in
-            left.withLock { $0.isEmpty ? (204, "") : $0.removeFirst() }
+            left.withLock { $0.isEmpty ? (200, "nothing V\n") : $0.removeFirst() }
         }
     }
 
     @Test func `text from the computer arrives exactly as it was sent`() async throws {
         let standIn = try await standIn([(200, "text\npässwörd ☕\n\nlink 密码")])
 
-        #expect(await told(2, network([found: standIn])) == [.text("pässwörd ☕\n\nlink 密码"), .nothing])
+        #expect(await told(2, network([found: standIn])) == [.text("pässwörd ☕\n\nlink 密码"), .nothing(key: "V")])
         let request = try #require(await standIn.received.first)
         #expect(request.path == "/collect")
         #expect(request.from == ipad.fingerprint)
@@ -83,7 +83,7 @@ struct CollectingTests {
         let standIn = try await standIn([], tailscale: "100.64.0.10")
         let network = network([found: standIn])
 
-        #expect(await told(1, network) == [.nothing])
+        #expect(await told(1, network) == [.nothing(key: "V")])
         #expect(network.computersAddress == "100.64.0.10")
     }
 
@@ -115,6 +115,13 @@ struct CollectingTests {
     @Test func `a computer too old to send here counts as having sent nothing`() async throws {
         let standIn = try await standIn([(404, "")])
 
-        #expect(await told(1, network([found: standIn])) == [.nothing])
+        #expect(await told(1, network([found: standIn])) == [.nothing(key: nil)])
+    }
+
+    @Test(arguments: [("nothing 2\n", "2"), ("nothing\n", nil), ("nothing press anything you like\n", nil)])
+    func `the computer says which key sends here`(reply: String, key: String?) async throws {
+        let standIn = try await standIn([(200, reply)])
+
+        #expect(await told(1, network([found: standIn])) == [.nothing(key: key)])
     }
 }

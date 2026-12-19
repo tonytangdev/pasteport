@@ -1,8 +1,9 @@
 /// What asking the computer for its clipboard led to. iOS lets no app listen in
 /// the background, so the computer keeps what it sends until this device asks.
 public enum Arrival: Equatable, Sendable {
-    /// The computer is there, and has sent nothing.
-    case nothing
+    /// The computer is there, and has sent nothing. `key` is the last one of the
+    /// keys that send here, if the computer said so.
+    case nothing(key: String?)
     /// To be copied.
     case text(String)
     /// To be offered, not opened. Only the site may be shown: the rest can carry
@@ -69,8 +70,8 @@ private func ask(_ computer: PairedComputer, over neighbourhood: some Neighbourh
         switch reply.status {
         case 200: return arrival(in: reply.body)
         case 403: return .failed(.forgotten)
-        // Nothing was sent, or the computer is too old to send to this device.
-        default: return .nothing
+        // The computer is too old to send to this device.
+        default: return .nothing(key: nil)
         }
     } catch {
         return .failed(error)
@@ -80,9 +81,13 @@ private func ask(_ computer: PairedComputer, over neighbourhood: some Neighbourh
 /// The first line says what the rest is, so that only the computer decides
 /// what counts as a link.
 private func arrival(in body: String) -> Arrival {
-    guard let end = body.firstIndex(of: "\n") else { return .nothing }
+    guard let end = body.firstIndex(of: "\n") else { return .nothing(key: nil) }
     let content = String(body[body.index(after: end)...])
     let kind = body[..<end].split(separator: " ", maxSplits: 1)
+    if kind.first == "nothing" {
+        // It is shown as it is, so no more than a key is taken.
+        return .nothing(key: kind.dropFirst().first.map(String.init).flatMap { $0.count == 1 ? $0 : nil })
+    }
     // Whatever the computer says, nothing but a web page is ever opened.
     guard kind.count == 2, kind[0] == "link", content.hasPrefix("https://") || content.hasPrefix("http://") else {
         return .text(content)
