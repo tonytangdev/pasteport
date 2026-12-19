@@ -41,7 +41,8 @@ local network; without that, phones cannot find it.
 
 1. On the computer, choose **Add a device…** in PhonePaste's menu. Its window opens by
    itself when nothing is paired yet, and looks for ten minutes or until you close it.
-2. Open PhonePaste on the phone, on the same Wi-Fi, and tap the computer.
+2. Open PhonePaste on the phone, on the same Wi-Fi, and tap the computer. Until it
+   finds one, it shows where to get PhonePaste for the computer.
 3. Compare the codes, and tap **Same code** on both screens if they are.
 
 The codes differ when somebody sits between the two, so look before confirming. A

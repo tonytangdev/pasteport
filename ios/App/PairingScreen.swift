@@ -20,6 +20,7 @@ struct PairingScreen: View {
     @State private var problem: String?
     /// Kept here, so that a typed address can be corrected when it did not work.
     @State private var typed: String?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -44,7 +45,10 @@ struct PairingScreen: View {
                 }
             }
         }
-        .task {
+        // Looking does not survive a locked phone, which it may well be while
+        // its person sets the computer up.
+        .task(id: scenePhase == .background) {
+            guard scenePhase != .background else { return }
             for await names in computersAddingADevice() { computers = names }
         }
     }
