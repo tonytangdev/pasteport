@@ -8,6 +8,7 @@ use super::event_loop::News;
 use super::person::Question;
 use super::this_computer::ThisComputer;
 use super::tray::{Choice, Tray, View};
+use super::updates::Updating;
 use super::view::Pressed;
 use super::window::Window;
 use super::{hotkey, network};
@@ -16,6 +17,7 @@ const FEEDBACK: &str = "mailto:phonepaste@tonytang.dev?subject=PhonePaste%20feed
 
 pub(crate) struct Shown {
     agent: Agent,
+    updating: Option<Updating>,
     tray: Tray,
     tell: EventLoopProxy<News>,
     window: Option<Window>,
@@ -26,9 +28,15 @@ pub(crate) struct Shown {
 }
 
 impl Shown {
-    pub(crate) const fn new(agent: Agent, tray: Tray, tell: EventLoopProxy<News>) -> Self {
+    pub(crate) const fn new(
+        agent: Agent,
+        updating: Option<Updating>,
+        tray: Tray,
+        tell: EventLoopProxy<News>,
+    ) -> Self {
         Self {
             agent,
+            updating,
             tray,
             tell,
             window: None,
@@ -71,7 +79,21 @@ impl Shown {
             News::Chosen(Choice::Remove(device)) => devices.forget(&device),
             News::Chosen(Choice::LaunchAtLogin) => Tray::switch_launch_at_login(),
             News::Chosen(Choice::SendFeedback) => send_feedback(),
-            News::DevicesChanged | News::Chosen(Choice::Quit) => {}
+            News::Chosen(Choice::Update) => {
+                if let Some(updating) = &self.updating {
+                    updating.choose();
+                }
+            }
+            News::Chosen(Choice::UpdatesByItself) => {
+                if let Some(updating) = &self.updating {
+                    updating.switch_by_itself();
+                }
+            }
+            // Whatever it was, the menu is looked at again after any news.
+            News::DevicesChanged
+            | News::UpdatesChanged
+            | News::Restart
+            | News::Chosen(Choice::Quit) => {}
         }
     }
 
@@ -149,6 +171,7 @@ impl Shown {
                 .collect(),
             use_wifi: devices.use_wifi(),
             at_login: Tray::launches_at_login(),
+            updates: self.updating.as_ref().map(Updating::about),
         });
     }
 }

@@ -15,6 +15,9 @@ MACOSX_DEPLOYMENT_TARGET=$(plutil -extract LSMinimumSystemVersion raw packaging/
 export MACOSX_DEPLOYMENT_TARGET
 
 if [ -n "$version" ]; then
+    # Only a release knows its version, so only a release updates itself: one you
+    # built is signed by somebody else.
+    export PHONEPASTE_VERSION="$version"
     set --
     for target in aarch64-apple-darwin x86_64-apple-darwin; do
         rustup target add "$target"
