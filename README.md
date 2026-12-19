@@ -22,7 +22,10 @@ background, so a computer cannot send to it.
 
 ## Run
 
-Build the app, move it to Applications and open it:
+Download `PhonePaste.dmg` from the
+[latest release](https://github.com/tonytangdev/phonepaste/releases/latest), drag
+PhonePaste to Applications and open it. It runs on macOS 11 or later, on Apple
+silicon and Intel. To build it instead:
 
     make mac-app
     mv target/PhonePaste.app /Applications/
@@ -156,18 +159,27 @@ Xcode 26 or later for the iOS app; elsewhere that part is skipped. Lints are
 strict and warnings are errors everywhere; [AGENTS.md](AGENTS.md) has the
 rules for contributors, human or not.
 
-### Release the Android app
+### Release
 
 Push a version tag from `main`:
 
     git tag v0.1.0 && git push origin v0.1.0
 
-The tag becomes the app's version. Once `make check` passes on it and the
-`release` environment is approved, the signed app appears under Releases.
+The tag becomes the version of the Android and Mac apps. Once `make check` passes
+on it and the `release` environment is approved, both appear under Releases, signed.
 
-The environment holds the signing key as two secrets: `ANDROID_KEYSTORE_BASE64`
-(a PKCS12 keystore with one key) and `ANDROID_KEYSTORE_PASSWORD`. Every release
-must use the same key, or phones refuse the update.
+The environment holds these secrets:
+
+| Secret | What it is |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | A PKCS12 keystore with one key. Every release must use the same one, or phones refuse the update. |
+| `ANDROID_KEYSTORE_PASSWORD` | Its password. |
+| `MAC_CERTIFICATE_BASE64` | A "Developer ID Application" certificate with its key, exported as `.p12`. |
+| `MAC_CERTIFICATE_PASSWORD` | The password chosen while exporting it. |
+| `NOTARY_KEY_BASE64` | An App Store Connect API team key (`.p8`) with the Developer role. |
+| `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | Its two identifiers, shown next to it in App Store Connect. |
+
+The files are stored as one line of text: `base64 -i file | pbcopy`.
 
 ## License
 

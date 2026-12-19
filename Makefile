@@ -35,9 +35,10 @@ else
 	@echo "check-ios skipped: it needs a Mac with Xcode"
 endif
 
-# The desktop agent as an app that can live in /Applications.
+# The desktop agent as an app that can live in /Applications. With VERSION=1.2.3,
+# the one a release is made from, for Apple silicon and Intel.
 mac-app:
-	sh scripts/build-mac-app.sh
+	sh scripts/build-mac-app.sh $(VERSION)
 
 # The rules of AGENTS.md that the language linters cannot see:
 # - privacy: only example tailnet addresses and names in a public repository
