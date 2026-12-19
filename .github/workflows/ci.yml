@@ -50,9 +50,9 @@ jobs:
       - run: rustc --version && cargo clippy --version && cargo fmt --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: make check-rust
-      - name: Build the Mac app
+      - name: Build the Mac app the way a release does
         if: runner.os == 'macOS'
-        run: make mac-app
+        run: make mac-app VERSION=0.0.0
 
   dependencies:
     name: Desktop agent dependencies
