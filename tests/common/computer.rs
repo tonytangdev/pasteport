@@ -7,7 +7,7 @@ use std::time::Duration;
 use axum::serve::Listener;
 use tokio::net::{TcpListener, TcpStream};
 
-use phonepaste::{Devices, Fingerprint, Me, Memory, Pairing, Person, TAILSCALE_HEADER};
+use phonepaste::{Devices, Fingerprint, Me, Memory, Outbox, Pairing, Person, TAILSCALE_HEADER};
 
 use super::FakeDesktop;
 
@@ -70,6 +70,7 @@ pub(crate) struct Computer {
     pub(crate) memory: StandInMemory,
     pub(crate) devices: Arc<Devices>,
     pub(crate) pairing: Pairing,
+    pub(crate) outbox: Arc<Outbox>,
 }
 
 impl Computer {
@@ -105,6 +106,7 @@ impl Computer {
             memory,
             devices,
             pairing,
+            outbox: Arc::default(),
         }
     }
 
@@ -129,6 +131,7 @@ impl Computer {
             Arc::<FakeDesktop>::clone(&self.desktop),
             Arc::clone(&self.devices),
             self.pairing.clone(),
+            Arc::clone(&self.outbox),
         ));
         let (url, body) = (format!("http://{address}{path}"), body.to_owned());
         let at = at.map(str::to_owned);

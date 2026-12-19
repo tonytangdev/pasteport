@@ -14,11 +14,12 @@ both to send from anywhere; without it, PhonePaste works on your Wi-Fi.
 | Android | Computer | Share sheet, or a Quick Settings tile for the clipboard | A link opens in the browser; text lands on the clipboard |
 | iPhone, iPad | Computer | Share sheet, or the app's Paste button for the clipboard | The same |
 | Computer | Android | Ctrl+Option+Cmd+V sends the clipboard | Text lands on the clipboard; a link arrives as a notification |
+| Computer | iPhone, iPad | The same keys, then open PhonePaste there | Text lands on the clipboard; a link waits for a tap |
 
 Status: early. The desktop agent works on macOS and is written to be portable,
 but has not been run on Windows or Linux yet, and only pairs on a Mac so far.
-The iOS app only sends: iOS does not let an app keep listening in the
-background, so a computer cannot send to it.
+iOS does not let an app keep listening in the background, so what a computer sends to
+an iPhone waits on the computer until PhonePaste is opened there.
 
 ## Run
 
@@ -144,7 +145,7 @@ Xcode, an Apple developer account, and iOS or iPadOS 18 or later:
 
 1. Write your team's ID in `ios/Config/Local.xcconfig`, which git ignores:
    `DEVELOPMENT_TEAM = ABCDE12345`
-2. Open `ios/PhonePaste.xcodeproj` and change both bundle identifiers and the app
+2. Open `ios/PhonePaste.xcodeproj` and change the three bundle identifiers and the app
    group to ones your team owns, unless it is the team that publishes PhonePaste.
 3. Run it on the device, allow it to find devices on the local network, and pair.
 
@@ -152,6 +153,16 @@ After that:
 
 - **Share** a link or text from any app and pick PhonePaste.
 - **Clipboard**: open PhonePaste and tap Paste.
+- **From the computer**: press Ctrl+Option+Cmd+V there, then open PhonePaste. Text is
+  on the clipboard at once; a link shows its site and a button that opens it. While
+  PhonePaste is open, both arrive within a second or two.
+
+To get there in one tap, add the **From computer** control to Control Center, to the Lock
+Screen or to the Action button. The same action is in Shortcuts.
+
+The computer keeps only the last thing you sent, in memory, for five minutes, and hands
+it to that device once. If the keys send to another phone, pick this one in PhonePaste's
+menu on the computer; it can be picked there once PhonePaste has been open on it.
 
 ## Develop
 

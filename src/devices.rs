@@ -15,6 +15,16 @@ pub struct PairedDevice {
     pub identifier: Option<String>,
     /// Where it is when it is not on the Wi-Fi, once it has said so.
     pub tailscale: Option<Ipv4Addr>,
+    /// Whether it comes to ask for what was sent to it, as an iPhone does,
+    /// which cannot listen.
+    pub collects: bool,
+}
+
+impl PairedDevice {
+    #[must_use]
+    pub const fn can_receive(&self) -> bool {
+        self.identifier.is_some() || self.collects
+    }
 }
 
 /// Where the devices are kept between two runs.
@@ -78,7 +88,7 @@ impl Devices {
 
     pub fn remember(&self, device: PairedDevice) {
         self.change(|known| {
-            if known.hotkey_goes_to.is_none() && device.identifier.is_some() {
+            if known.hotkey_goes_to.is_none() && device.can_receive() {
                 known.hotkey_goes_to = Some(device.fingerprint);
             }
             known
@@ -104,6 +114,18 @@ impl Devices {
         }
     }
 
+    /// `device` has asked for what was sent to it. Pairing does not say that it
+    /// will, so the first time counts as pairing with a device that can receive.
+    pub(crate) fn hear_collecting(&self, device: &Fingerprint) {
+        let news = self.all().into_iter().find(|d| d.fingerprint == *device);
+        if let Some(device) = news.filter(|d| !d.collects) {
+            self.remember(PairedDevice {
+                collects: true,
+                ..device
+            });
+        }
+    }
+
     pub fn forget(&self, fingerprint: &Fingerprint) {
         self.change(|known| {
             known.devices.retain(|d| d.fingerprint != *fingerprint);
@@ -118,7 +140,7 @@ impl Devices {
             if known
                 .devices
                 .iter()
-                .any(|d| d.fingerprint == *fingerprint && d.identifier.is_some())
+                .any(|d| d.fingerprint == *fingerprint && d.can_receive())
             {
                 known.hotkey_goes_to = Some(*fingerprint);
             }
@@ -151,10 +173,12 @@ impl Devices {
 
 const WIFI_OFF: &str = "wifi off";
 const TAILSCALE: &str = "tailscale ";
+const COLLECTS: &str = "collects ";
 
 /// One device a line: fingerprint, whether the hotkey sends to it, identifier,
-/// name. The name comes last because it may hold spaces. A Tailscale address has
-/// a line of its own, after its device, which older versions skip.
+/// name. The name comes last because it may hold spaces. A Tailscale address and
+/// collecting have lines of their own, after the device, which older versions
+/// skip.
 impl Known {
     fn place(&mut self, device: &Fingerprint, address: Ipv4Addr) {
         for known in &mut self.devices {
@@ -179,6 +203,12 @@ impl Known {
                 known.place(&device, address);
                 continue;
             }
+            if let Some(device) = line.strip_prefix(COLLECTS).and_then(Fingerprint::from_hex) {
+                for known in &mut known.devices {
+                    known.collects |= known.fingerprint == device;
+                }
+                continue;
+            }
             let mut parts = line.splitn(4, ' ');
             let (Some(fingerprint), Some(hotkey), Some(identifier), Some(name)) = (
                 parts.next().and_then(Fingerprint::from_hex),
@@ -196,6 +226,7 @@ impl Known {
                 name: name.to_owned(),
                 identifier: (identifier != "-").then(|| identifier.to_owned()),
                 tailscale: None,
+                collects: false,
             });
         }
         known
@@ -219,8 +250,13 @@ impl Known {
                 let tailscale = device.tailscale.map_or_else(String::new, |address| {
                     format!("{TAILSCALE}{} {address}\n", device.fingerprint)
                 });
+                let collects = if device.collects {
+                    format!("{COLLECTS}{}\n", device.fingerprint)
+                } else {
+                    String::new()
+                };
                 format!(
-                    "{} {hotkey} {identifier} {}\n{tailscale}",
+                    "{} {hotkey} {identifier} {}\n{tailscale}{collects}",
                     device.fingerprint, device.name
                 )
             })

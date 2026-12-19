@@ -18,6 +18,8 @@ const WHILE_PAIRING: Duration = Duration::from_secs(1);
 
 pub(crate) enum News {
     AboutScripts(String),
+    /// Only to have the menu and the hotkey looked at again.
+    DevicesChanged,
     NotReceiving(String),
     Chosen(Choice),
     HotkeyPressed,
@@ -43,10 +45,15 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
         event_loop.set_activation_policy(ActivationPolicy::Accessory);
     }
     let tell = event_loop.create_proxy();
-    let told = tell.clone();
-    let agent = Agent::new(move |question| {
-        told.send_event(News::ToCompare(question)).ok();
-    })
+    let (to_compare, changed) = (tell.clone(), tell.clone());
+    let agent = Agent::new(
+        move |question| {
+            to_compare.send_event(News::ToCompare(question)).ok();
+        },
+        move || {
+            changed.send_event(News::DevicesChanged).ok();
+        },
+    )
     .map_err(|e| format!("could not read what was saved: {e}"))?;
     let runtime = tokio::runtime::Runtime::new().map_err(|e| format!("could not start: {e}"))?;
     start(&agent, options, &runtime, &tell);

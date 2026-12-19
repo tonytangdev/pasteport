@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Finds your computer on this Wi-Fi and sends to it.</string>
+    <string>Finds your computer on this Wi-Fi, sends to it, and gets what it sends.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_phonepaste._tcp</string>

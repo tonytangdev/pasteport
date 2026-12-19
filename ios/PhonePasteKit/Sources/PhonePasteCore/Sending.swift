@@ -9,24 +9,35 @@ public func send(
     guard let computer else { return .failed(.notPaired) }
     guard !content.allSatisfy(\.isWhitespace) else { return .failed(.nothingToSend) }
 
+    do throws(Problem) {
+        return delivery(for: try await post(content, path: "/send", to: computer, over: neighbourhood))
+    } catch {
+        return .failed(error)
+    }
+}
+
+/// Posts to `computer` wherever it is, on the Wi-Fi or else over Tailscale.
+func post(
+    _ content: String, path: String, to computer: PairedComputer, over neighbourhood: some Neighbourhood
+) async throws(Problem) -> Reply {
     var problem = Problem.outOfReach
     for (place, patience) in await routes(to: computer, over: neighbourhood) {
         do {
             let reply = try await neighbourhood.post(
-                content, path: "/send", to: place, expecting: computer.fingerprint, patience: patience)
+                content, path: path, to: place, expecting: computer.fingerprint, patience: patience)
             neighbourhood.hear(reply.tailscale)
-            return delivery(for: reply)
+            return reply
         } catch {
             switch error {
             case .outOfReach: break
             // Where it was last, this only means that addresses have moved on.
             case .someoneElse: if place != .lastSeen { problem = .someoneElse }
             // It may have arrived, so it is never sent again: a link would open twice.
-            case .cutOff: return .failed(.cutOff)
+            case .cutOff: throw .cutOff
             }
         }
     }
-    return .failed(problem)
+    throw problem
 }
 
 private func routes(

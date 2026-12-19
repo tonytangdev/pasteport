@@ -172,6 +172,7 @@ impl Pairing {
             name: presentable(lines.next().unwrap_or_default()).ok_or(Refusal::Malformed)?,
             identifier: identifier(lines.next().unwrap_or_default())?,
             tailscale: None,
+            collects: false,
         };
         let secret = self.person.random().ok_or(Refusal::NoRandomness)?;
         state.attempt = Some(Attempt {

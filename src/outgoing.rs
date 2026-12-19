@@ -3,8 +3,9 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
+use crate::receiving::LARGEST_MESSAGE_BYTES;
 use crate::tailnet::tailscale_address;
-use crate::{Desktop, Devices, PairedDevice, Sound, log_problem};
+use crate::{Desktop, Devices, Outbox, PairedDevice, Sound, log_problem};
 
 /// The port paired devices listen on, as `protocol/pairing.md` agrees it.
 const DEVICE_PORT: u16 = 7778;
@@ -59,11 +60,12 @@ pub enum Undelivered {
     CutOff,
 }
 
-/// Sends what is on this computer's clipboard to `device`, and tells the
-/// person how it went. The content itself is never shown.
+/// Sends what is on this computer's clipboard to `device`, or leaves it in the
+/// `outbox` for one that cannot listen, and tells the person how it went. The content itself is never shown.
 pub fn send_clipboard_to(
     desktop: &dyn Desktop,
     courier: &dyn Courier,
+    outbox: &Outbox,
     devices: &Devices,
     device: &PairedDevice,
 ) {
@@ -74,6 +76,12 @@ pub fn send_clipboard_to(
             "Could not read the clipboard".to_owned()
         })
         .and_then(|content| {
+            if content.trim().is_empty() {
+                return Err("Nothing to send: the clipboard is empty".to_owned());
+            }
+            if device.identifier.is_none() {
+                return leave(outbox, device, &content);
+            }
             let parcel = Parcel {
                 device,
                 content: &content,
@@ -81,23 +89,31 @@ pub fn send_clipboard_to(
             };
             send(courier, devices, &parcel)
         });
-    match outcome {
-        Ok(()) => desktop.notify(&format!("Sent to {}", device.name), Sound::Silent),
-        Err(problem) => desktop.notify(&problem, Sound::Silent),
-    }
+    let (Ok(message) | Err(message)) = outcome;
+    desktop.notify(&message, Sound::Silent);
 }
 
-fn send(courier: &dyn Courier, devices: &Devices, parcel: &Parcel<'_>) -> Result<(), String> {
-    let name = &parcel.device.name;
-    if parcel.content.trim().is_empty() {
-        return Err("Nothing to send: the clipboard is empty".to_owned());
+fn leave(outbox: &Outbox, device: &PairedDevice, content: &str) -> Result<String, String> {
+    let name = &device.name;
+    if content.len() > LARGEST_MESSAGE_BYTES {
+        return Err("Nothing was sent: the clipboard holds more than 1 MiB".to_owned());
     }
+    outbox.leave(device.fingerprint, content);
+    Ok(if outbox.is_taken_soon(&device.fingerprint) {
+        format!("Sent to {name}")
+    } else {
+        format!("Open PhonePaste on {name} within 5 minutes to get it there")
+    })
+}
+
+fn send(courier: &dyn Courier, devices: &Devices, parcel: &Parcel<'_>) -> Result<String, String> {
+    let name = &parcel.device.name;
     let receipt = by_any_route(courier, parcel);
     match receipt.as_ref().map(|receipt| receipt.status) {
         Ok(200) => {
             let told = receipt.ok().and_then(|receipt| receipt.tailscale);
             devices.hear_address(&parcel.device.fingerprint, told.as_deref());
-            Ok(())
+            Ok(format!("Sent to {name}"))
         }
         Ok(403) => Err(format!(
             "{name} no longer knows this computer. Pair them again"

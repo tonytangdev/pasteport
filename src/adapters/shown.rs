@@ -68,7 +68,7 @@ impl Shown {
             News::Chosen(Choice::HotkeyTo(device)) => devices.send_hotkey_to(&device),
             News::Chosen(Choice::Remove(device)) => devices.forget(&device),
             News::Chosen(Choice::LaunchAtLogin) => Tray::switch_launch_at_login(),
-            News::Chosen(Choice::Quit) => {}
+            News::DevicesChanged | News::Chosen(Choice::Quit) => {}
         }
     }
 

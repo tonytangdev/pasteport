@@ -1,4 +1,4 @@
-// Settings of both the app and its share extension.
+// Settings of the app and its extensions.
 
 MARKETING_VERSION = 0.4.0
 // App Store Connect refuses a build whose number it has already seen.

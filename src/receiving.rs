@@ -114,6 +114,16 @@ pub(crate) fn receive(desktop: &dyn Desktop, headers: &HeaderMap, body: &str) ->
     }
 }
 
+/// What a device gets that came to ask. It is told what this is, so that it
+/// needs no rule of its own for what counts as a link.
+pub(crate) fn handed_over(content: &str) -> String {
+    let content = content.trim();
+    match web_link(content) {
+        Some(link) => format!("link {}\n{link}", link.host_str().unwrap_or("a link")),
+        None => format!("text\n{content}"),
+    }
+}
+
 /// The content as a link to open, if the whole of it is a single web link.
 ///
 /// The parsed link is what gets opened, never the raw text, so nothing the

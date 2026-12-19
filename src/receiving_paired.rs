@@ -12,9 +12,9 @@ use axum::routing::post;
 use axum::serve::{Listener, ListenerExt};
 
 use crate::pairing::{Progress, Refusal};
-use crate::receiving::{LARGEST_MESSAGE_BYTES, NOT_ALLOWED, receive};
+use crate::receiving::{LARGEST_MESSAGE_BYTES, NOT_ALLOWED, handed_over, receive};
 use crate::tailnet::{TAILSCALE_HEADER, tailscale_address};
-use crate::{Desktop, Devices, Fingerprint, Pairing};
+use crate::{Desktop, Devices, Fingerprint, Outbox, Pairing};
 
 /// Anyone on the network can ask to pair, so there is little to read.
 const LARGEST_PAIRING_BYTES: usize = 1024;
@@ -24,6 +24,7 @@ struct Agent {
     desktop: Arc<dyn Desktop>,
     devices: Arc<Devices>,
     pairing: Pairing,
+    outbox: Arc<Outbox>,
 }
 
 /// Answers devices on `listener` until it stops. The listener says who calls
@@ -33,16 +34,19 @@ pub async fn serve_devices(
     desktop: Arc<dyn Desktop>,
     devices: Arc<Devices>,
     pairing: Pairing,
+    outbox: Arc<Outbox>,
 ) -> io::Result<()> {
     let agent = Agent {
         desktop,
         devices,
         pairing,
+        outbox,
     };
     let api = Router::new()
         .route("/pair", post(begin))
         .route("/pair/reveal", post(reveal))
         .route("/pair/confirm", post(confirm))
+        .route("/collect", post(collect))
         .layer(DefaultBodyLimit::max(LARGEST_PAIRING_BYTES))
         .route(
             "/send",
@@ -85,6 +89,21 @@ async fn send(
         (status, agent.my_address(), reply).into_response()
     } else {
         (status, reply).into_response()
+    }
+}
+
+/// Hands over what was sent to a device that cannot listen.
+async fn collect(
+    State(agent): State<Agent>,
+    ConnectInfo(device): ConnectInfo<Fingerprint>,
+) -> impl IntoResponse {
+    if !agent.devices.is_paired(&device) {
+        return NOT_ALLOWED.into_response();
+    }
+    agent.devices.hear_collecting(&device);
+    match agent.outbox.take(&device) {
+        Some(content) => (agent.my_address(), handed_over(&content)).into_response(),
+        None => (StatusCode::NO_CONTENT, agent.my_address()).into_response(),
     }
 }
 

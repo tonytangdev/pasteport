@@ -117,7 +117,7 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
 
 fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::menu::Error> {
     let entry = Submenu::new(&device.name, true);
-    if device.identifier.is_some() {
+    if device.can_receive() {
         entry.append(&CheckMenuItem::with_id(
             format!("{HOTKEY_TO}{}", device.fingerprint),
             format!("{} sends the clipboard here", hotkey::NAME),
