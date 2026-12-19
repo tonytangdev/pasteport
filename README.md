@@ -135,19 +135,21 @@ To build it instead, run `cd android && ./gradlew :app:assembleDebug`; the app i
 
 ### From iPhone or iPad
 
-It is not on the App Store yet. To run it on your own device you need a Mac with
-Xcode, an Apple developer account, and iOS or iPadOS 18 or later:
+It is in beta on TestFlight, Apple's app for trying apps early, and needs iOS or iPadOS
+18 or later. Install TestFlight, then PhonePaste from
+[its invitation](https://testflight.apple.com/join/KenTqTMk). Open it, allow it to find
+devices on the local network, and pair. After that:
+
+- **Share** a link or text from any app and pick PhonePaste.
+- **Clipboard**: open PhonePaste and tap Paste.
+
+To build it instead, you need a Mac with Xcode and an Apple developer account:
 
 1. Write your team's ID in `ios/Config/Local.xcconfig`, which git ignores:
    `DEVELOPMENT_TEAM = ABCDE12345`
 2. Open `ios/PhonePaste.xcodeproj` and change both bundle identifiers and the app
    group to ones your team owns, unless it is the team that publishes PhonePaste.
-3. Run it on the device, allow it to find devices on the local network, and pair.
-
-After that:
-
-- **Share** a link or text from any app and pick PhonePaste.
-- **Clipboard**: open PhonePaste and tap Paste.
+3. Run it on the device.
 
 ## Develop
 
@@ -182,6 +184,11 @@ The environment holds these secrets:
 | `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | Its two identifiers, shown next to it in App Store Connect. |
 
 The files are stored as one line of text: `base64 -i file | pbcopy`.
+
+The iOS app is uploaded by hand, at least every 90 days: after that a TestFlight build
+stops working. Raise both numbers in `ios/Config/PhonePaste.xcconfig`, choose **Product >
+Archive** in Xcode, upload it to App Store Connect, and add the build to the external
+group there, which keeps the same invitation.
 
 ## License
 
