@@ -63,7 +63,7 @@ class ReceiveService :
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(LISTENING_ID, listeningNotice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(LISTENING_ID, listeningNotice, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } else {
             startForeground(LISTENING_ID, listeningNotice)
         }
