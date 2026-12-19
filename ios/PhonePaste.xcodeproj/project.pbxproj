@@ -23,6 +23,7 @@
 			targets = (
 				8C7392F8039DAEB24636FE69 /* PhonePaste */,
 				5A95A425F74314A96F13A2F1 /* Share */,
+				4FDEDDB85F44EE6EF00C9C40 /* Controls */,
 			);
 		};
 		A02C83A7DBD96295BEAEFB72 /* Main */ = {
@@ -30,6 +31,8 @@
 			children = (
 				AC863F346E618F9A959B5C95 /* App */,
 				DEBB0067D1D3475FB37FAB10 /* Share folder */,
+				61D103E653B36F213A33ADE0 /* Controls folder */,
+				99F399B171645B449364ED93 /* Intents */,
 				A6156EA9D66FEF24E87E841F /* Shared */,
 				FA535FFB25E1FD20341652F9 /* Config */,
 				068F80C7519D0528FB08E821 /* Products */,
@@ -41,6 +44,7 @@
 			children = (
 				85E04F5467F0154B4FA22810 /* PhonePaste.app */,
 				BB19C3D147CA469160682255 /* Share.appex */,
+				484D01D410FFA4B76B5BF239 /* Controls.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -51,6 +55,7 @@
 				DA6747AA9C5F4CCB57FE471C /* PhonePaste.xcconfig */,
 				719DE4041F32815E84C088A1 /* App-Info.plist */,
 				7D97502F4A53732D572B7D02 /* Share-Info.plist */,
+				98BBA3578811FF82266B7810 /* Controls-Info.plist */,
 				42F881F5DFDE452C052C0ED8 /* PhonePaste.entitlements */,
 			);
 			path = Config;
@@ -120,15 +125,17 @@
 				C532EAB728A00CF0AFFDF108 /* PhonePaste sources */,
 				0C12269A9644CA49F8D4AACB /* PhonePaste frameworks */,
 				538277DC656A21A232C8F365 /* PhonePaste resources */,
-				9891A3377A959608A3DA0561 /* Embed share extension */,
+				9891A3377A959608A3DA0561 /* Embed extensions */,
 			);
 			buildRules = ();
 			dependencies = (
 				6F8F4ABFFB6D77AA46821AB6 /* Share dependency */,
+				D0A6DCCC5A063B20B31EDD48 /* Controls dependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AC863F346E618F9A959B5C95 /* App */,
 				A6156EA9D66FEF24E87E841F /* Shared */,
+				99F399B171645B449364ED93 /* Intents */,
 			);
 			name = PhonePaste;
 			packageProductDependencies = (
@@ -218,15 +225,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		9891A3377A959608A3DA0561 /* Embed share extension */ = {
+		9891A3377A959608A3DA0561 /* Embed extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
 				AAAFAF8FB18FC3EE4706F719 /* Share.appex in app */,
+				9BFCBE4D8572398346AAF6A2 /* Controls.appex in app */,
 			);
-			name = "Embed share extension";
+			name = "Embed extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AAAFAF8FB18FC3EE4706F719 /* Share.appex in app */ = {
@@ -341,6 +349,119 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
 			};
 			name = Release;
+		};
+		4FDEDDB85F44EE6EF00C9C40 /* Controls */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF6C3F7D03D85224759D2A42 /* Controls configurations */;
+			buildPhases = (
+				F4ED727B4FF4652B44F0B32F /* Controls sources */,
+				0B88134E3881A422FBBA84E1 /* Controls frameworks */,
+				FC16EA469C37DA07BAC3DDBB /* Controls resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (
+				61D103E653B36F213A33ADE0 /* Controls folder */,
+				99F399B171645B449364ED93 /* Intents */,
+			);
+			name = Controls;
+			productName = Controls;
+			productReference = 484D01D410FFA4B76B5BF239 /* Controls.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FF6C3F7D03D85224759D2A42 /* Controls configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D5C220A61F2AF0D2A4FA738E /* Controls Debug */,
+				998FBD02419AE8BD81D72ABB /* Controls Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F4ED727B4FF4652B44F0B32F /* Controls sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0B88134E3881A422FBBA84E1 /* Controls frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC16EA469C37DA07BAC3DDBB /* Controls resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5C220A61F2AF0D2A4FA738E /* Controls Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "Config/Controls-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tonytangdev.phonepaste.controls;
+				PRODUCT_NAME = Controls;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		998FBD02419AE8BD81D72ABB /* Controls Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "";
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "Config/Controls-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tonytangdev.phonepaste.controls;
+				PRODUCT_NAME = Controls;
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
+		484D01D410FFA4B76B5BF239 /* Controls.appex */ = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.app-extension";
+			includeInIndex = 0;
+			path = Controls.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		9BFCBE4D8572398346AAF6A2 /* Controls.appex in app */ = {
+			isa = PBXBuildFile;
+			fileRef = 484D01D410FFA4B76B5BF239 /* Controls.appex */;
+			settings = { ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+		D0A6DCCC5A063B20B31EDD48 /* Controls dependency */ = {
+			isa = PBXTargetDependency;
+			target = 4FDEDDB85F44EE6EF00C9C40 /* Controls */;
+			targetProxy = 0526FFB58745E0B69A667EB3 /* Controls proxy */;
+		};
+		0526FFB58745E0B69A667EB3 /* Controls proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9E727FDD3AEC8274F4668544 /* Project */;
+			proxyType = 1;
+			remoteGlobalIDString = 4FDEDDB85F44EE6EF00C9C40;
+			remoteInfo = Controls;
+		};
+		61D103E653B36F213A33ADE0 /* Controls folder */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Controls;
+			sourceTree = "<group>";
+		};
+		98BBA3578811FF82266B7810 /* Controls-Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Controls-Info.plist";
+			sourceTree = "<group>";
+		};
+		99F399B171645B449364ED93 /* Intents */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Intents;
+			sourceTree = "<group>";
 		};
 	};
 	rootObject = 9E727FDD3AEC8274F4668544 /* Project */;

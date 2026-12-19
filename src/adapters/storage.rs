@@ -13,20 +13,25 @@ pub(crate) struct Identity {
     pub(crate) key: PrivateKeyDer<'static>,
 }
 
-pub(crate) struct File(PathBuf);
+pub(crate) struct File<Changed> {
+    path: PathBuf,
+    changed: Changed,
+}
 
-impl Memory for File {
+impl<Changed: Fn() + Send + Sync> Memory for File<Changed> {
     fn read(&self) -> String {
-        fs::read_to_string(&self.0).unwrap_or_default()
+        fs::read_to_string(&self.path).unwrap_or_default()
     }
 
     fn write(&self, text: &str) -> bool {
-        replace(&self.0, text.as_bytes()).is_ok()
+        (self.changed)();
+        replace(&self.path, text.as_bytes()).is_ok()
     }
 }
 
-pub(crate) fn devices() -> io::Result<File> {
-    Ok(File(folder()?.join("devices")))
+pub(crate) fn devices<Changed>(changed: Changed) -> io::Result<File<Changed>> {
+    let path = folder()?.join("devices");
+    Ok(File { path, changed })
 }
 
 /// This computer's certificate, made the first time. One that cannot be read

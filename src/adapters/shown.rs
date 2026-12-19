@@ -1,6 +1,6 @@
 //! The agent as the person sees it: the menu, the window and the hotkey.
 
-use global_hotkey::GlobalHotKeyManager;
+use phonepaste::Shortcut;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 
 use super::agent::Agent;
@@ -17,8 +17,7 @@ pub(crate) struct Shown {
     tell: EventLoopProxy<News>,
     window: Option<Window>,
     question: Option<Question>,
-    /// Kept because dropping it would release the hotkey.
-    hotkey: Option<GlobalHotKeyManager>,
+    hotkeys: Option<hotkey::Claimed>,
     about_scripts: Option<String>,
     trouble: Option<String>,
 }
@@ -31,7 +30,7 @@ impl Shown {
             tell,
             window: None,
             question: None,
-            hotkey: None,
+            hotkeys: None,
             about_scripts: None,
             trouble: None,
         }
@@ -60,7 +59,7 @@ impl Shown {
         match news {
             News::AboutScripts(text) => self.about_scripts = Some(text),
             News::NotReceiving(reason) => self.trouble = Some(reason),
-            News::HotkeyPressed => self.agent.send_clipboard(),
+            News::HotkeyPressed(shortcut) => self.agent.send_clipboard(shortcut),
             News::ToCompare(question) => self.ask(question),
             News::Pressed(pressed) => self.follow(pressed),
             News::Chosen(Choice::AddDevice) => self.add_device(target),
@@ -68,7 +67,7 @@ impl Shown {
             News::Chosen(Choice::HotkeyTo(device)) => devices.send_hotkey_to(&device),
             News::Chosen(Choice::Remove(device)) => devices.forget(&device),
             News::Chosen(Choice::LaunchAtLogin) => Tray::switch_launch_at_login(),
-            News::Chosen(Choice::Quit) => {}
+            News::DevicesChanged | News::Chosen(Choice::Quit) => {}
         }
     }
 
@@ -108,32 +107,42 @@ impl Shown {
         }
     }
 
+    /// Gives the reason if some hotkey does not work.
+    fn claim_hotkeys(&mut self, wanted: Vec<Shortcut>) -> Option<String> {
+        if !self.hotkeys.as_ref().is_some_and(|h| h.covers(&wanted)) {
+            // Let go first, or the new ones would find them taken.
+            self.hotkeys = None;
+        }
+        if self.hotkeys.is_none() && !wanted.is_empty() {
+            match hotkey::claim(wanted) {
+                Ok(claimed) => self.hotkeys = Some(claimed),
+                Err(reason) => return Some(format!("The shortcuts do not work: {reason}")),
+            }
+        }
+        let taken = &self.hotkeys.as_ref()?.taken;
+        let names: Vec<_> = taken.iter().copied().map(hotkey::name).collect();
+        (!names.is_empty()).then(|| format!("Taken by another app: {}", names.join(", ")))
+    }
+
     pub(crate) fn refresh(&mut self) {
+        let shortcuts = self.agent.devices.shortcuts();
+        let without_hotkey = self.claim_hotkeys(shortcuts.iter().map(|(s, _)| *s).collect());
         let Agent {
             devices, pairing, ..
         } = &self.agent;
-        let hotkey_goes_to = devices.hotkey_goes_to();
-        // Claimed only while it does something, so that other apps can have it.
-        if hotkey_goes_to.is_none() {
-            self.hotkey = None;
-        } else if self.hotkey.is_none() {
-            match hotkey::claim() {
-                Ok(claimed) => self.hotkey = Some(claimed),
-                Err(reason) => {
-                    self.trouble = Some(format!("{} is taken: {reason}", hotkey::NAME));
-                }
-            }
-        }
         if let Some(window) = &mut self.window {
             window.show(&pairing.adding(network::machine_addresses()));
         }
         self.tray.show(View {
-            status: self.trouble.clone().unwrap_or_else(|| {
+            status: self.trouble.clone().or(without_hotkey).unwrap_or_else(|| {
                 phonepaste::status(devices, pairing, network::machine_addresses())
             }),
             about_scripts: self.about_scripts.clone(),
             devices: devices.all(),
-            hotkey_goes_to: hotkey_goes_to.map(|device| device.fingerprint),
+            shortcuts: shortcuts
+                .into_iter()
+                .map(|(shortcut, device)| (shortcut, device.fingerprint))
+                .collect(),
             use_wifi: devices.use_wifi(),
             at_login: Tray::launches_at_login(),
         });

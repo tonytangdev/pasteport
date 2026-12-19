@@ -25,7 +25,7 @@ its address there, in one header:
     PhonePaste-Tailscale: 100.64.0.10
 
 - It goes with every `/send` and `/pair/confirm`, and with every `200` reply to
-  them, so devices paired before this existed learn it from their next send.
+  them and answer to `/collect`, so devices paired before this existed learn it from their next send.
   A device without Tailscale, or one that cannot receive, leaves it out.
 - Only a paired device is believed, and only about itself. A reader ignores an
   address outside 100.64.0.0/10, and keeps the last one when there is none.
@@ -36,6 +36,27 @@ The sender tries the Wi-Fi first, then the Tailscale address. It goes on to the
 next only while no content has left: after that the content may have arrived, and
 it is never sent again. Someone else answering in one place does not rule out the
 next, and is still sent nothing.
+
+## Collecting
+
+iOS lets no app listen in the background, so a device that cannot receive asks
+for what was sent to it, about once a second while its app is open:
+
+    POST /collect, with an empty body
+
+| Reply | Meaning |
+|---|---|
+| `200` | The first line is `text`, or `link` and the site, and all that follows is what was sent. Or it is `nothing`, and the last of the keys that would send here, such as `V` or `2`. |
+| `403` | The device is not paired. |
+
+- The computer decides what counts as a link, by the same rule as for a `/send`.
+  The device shows no more of it than the site, and opens nothing by itself.
+- Only the device that something was sent to is given it, once. The computer keeps
+  the last thing for each device, in memory, for five minutes.
+- The first request tells the computer that this device can be sent to. Pairing
+  stays as it is, so devices paired before this existed need not pair again.
+- Every `200` carries the computer's Tailscale address, as above. The request
+  tries the same places as a `/send`, and stops where its body has left.
 
 ## Pairing
 
