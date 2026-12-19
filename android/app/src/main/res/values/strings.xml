@@ -2,6 +2,8 @@
     <string name="app_name">PhonePaste</string>
     <string name="send_to_computer">Send to computer</string>
     <string name="clipboard_to_computer">Clipboard to computer</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_address" translatable="false">https://tonytang.dev/privacy/</string>
 
     <!-- Pairing. -->
     <string name="pair_looking">Looking for your computer…</string>
