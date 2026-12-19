@@ -80,8 +80,8 @@ copying it.
 
 ## One protocol, two implementations
 
-For what a send means, the iOS app has no code: it only sends, and the computer
-decides. Each of the other two has its own code for what a send means. `protocol/sends.txt` is the
+For what a send means, the iOS app has no code: the computer decides, also for what
+it hands over when the app asks (`/collect` in `protocol/pairing.md`). Each of the other two has its own code for what a send means. `protocol/sends.txt` is the
 contract: both incoming test suites send every line of it. A change to what
 counts as a link starts with a line there, then both halves until they pass.
 
@@ -94,11 +94,11 @@ lock paired devices out or let a stranger in, so it is the owner's decision.
 Tests go through the agreed seams, with real sockets on localhost:
 
 - **Incoming**: the HTTP API with a fake behind the port (`tests/send.rs`,
-  `tests/pairing.rs`, `tests/away.rs`, `ReceivingTest.kt`). The listener stand-in there lets a test choose which
+  `tests/pairing.rs`, `tests/away.rs`, `tests/collecting.rs`, `ReceivingTest.kt`). The listener stand-in there lets a test choose which
   address a send comes from.
 - **Outgoing**: a send against a stand-in device (`tests/outgoing.rs`,
   `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`,
-  `SendAwayTests.swift`,
+  `SendAwayTests.swift`, `CollectingTests.swift`,
   `PairingTests.swift`).
 - **Updating**: what the Mac app offers and does about a newer version, with a
   stand-in for the releases (`tests/updating.rs`), which needs no socket.

@@ -3,11 +3,12 @@
 use std::time::{Duration, Instant};
 
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
-use phonepaste::Options;
+use phonepaste::{Options, Shortcut};
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
 use super::agent::{Agent, receive_from_scripts};
+use super::hotkey;
 use super::person::Question;
 use super::releases;
 use super::shown::Shown;
@@ -20,9 +21,11 @@ const WHILE_PAIRING: Duration = Duration::from_secs(1);
 
 pub(crate) enum News {
     AboutScripts(String),
+    /// Only to have the menu and the hotkey looked at again.
+    DevicesChanged,
     NotReceiving(String),
     Chosen(Choice),
-    HotkeyPressed,
+    HotkeyPressed(Shortcut),
     ToCompare(Question),
     Pressed(Pressed),
     UpdatesChanged,
@@ -48,10 +51,15 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
         event_loop.set_activation_policy(ActivationPolicy::Accessory);
     }
     let tell = event_loop.create_proxy();
-    let told = tell.clone();
-    let agent = Agent::new(move |question| {
-        told.send_event(News::ToCompare(question)).ok();
-    })
+    let (to_compare, changed) = (tell.clone(), tell.clone());
+    let agent = Agent::new(
+        move |question| {
+            to_compare.send_event(News::ToCompare(question)).ok();
+        },
+        move || {
+            changed.send_event(News::DevicesChanged).ok();
+        },
+    )
     .map_err(|e| format!("could not read what was saved: {e}"))?;
     let runtime = tokio::runtime::Runtime::new().map_err(|e| format!("could not start: {e}"))?;
     start(&agent, options, &runtime, &tell);
@@ -150,8 +158,10 @@ fn start(
     });
     let told = tell.clone();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        if event.state == HotKeyState::Pressed {
-            told.send_event(News::HotkeyPressed).ok();
+        if event.state == HotKeyState::Pressed
+            && let Some(shortcut) = hotkey::pressed(event.id)
+        {
+            told.send_event(News::HotkeyPressed(shortcut)).ok();
         }
     }));
 }

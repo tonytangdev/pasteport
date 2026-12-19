@@ -1,7 +1,7 @@
 # The gate. `make check` is what CI runs; a change is done when it passes.
 
 # Named one by one, because ios/ also holds what Xcode generates.
-SWIFT_SOURCES = App Share Shared PhonePasteKit/Package.swift PhonePasteKit/Sources PhonePasteKit/Tests
+SWIFT_SOURCES = App Controls Intents Share Shared PhonePasteKit/Package.swift PhonePasteKit/Sources PhonePasteKit/Tests
 
 .PHONY: check check-rules check-rust check-deps check-android check-ios mac-app fix hooks
 

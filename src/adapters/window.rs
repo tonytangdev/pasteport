@@ -106,7 +106,7 @@ impl Window {
     }
 
     fn script(&self, adding: &Adding) -> String {
-        let (mut phone, mut code, mut address, mut keys) = ("", "", String::new(), "");
+        let (mut phone, mut code, mut address, mut keys) = ("", "", String::new(), String::new());
         let stage = match adding {
             Adding::Looking { or_type } => {
                 address = or_type.map(|a| a.to_string()).unwrap_or_default();
@@ -125,12 +125,10 @@ impl Window {
             }
             Adding::Paired {
                 phone: name,
-                hotkey,
+                shortcut,
             } => {
                 phone = name;
-                if *hotkey {
-                    keys = hotkey::NAME;
-                }
+                keys = shortcut.map(hotkey::name).unwrap_or_default();
                 "paired"
             }
             Adding::CodesDiffered => "differed",
@@ -147,7 +145,7 @@ impl Window {
             ("phone", phone),
             ("code", code),
             ("address", &address),
-            ("hotkey", keys),
+            ("hotkey", &keys),
             ("login", login),
         ]
         .map(|(name, text)| format!("{name}:\"{}\"", escaped(text)));

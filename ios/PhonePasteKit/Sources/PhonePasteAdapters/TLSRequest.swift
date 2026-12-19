@@ -7,7 +7,9 @@ import Synchronization
 /// One request on a connection of its own.
 final class TLSRequest: Sendable {
     private static let patienceForReply = 4.0
-    private static let longestReply = 8192
+    /// What the computer sends is at most 1 MiB; the rest is for what comes before it.
+    private static let longestReply = 1_048_576 + 8192
+    private static let pieceOfReply = 65_536
 
     private struct Progress {
         var sent = false
@@ -72,7 +74,7 @@ final class TLSRequest: Sendable {
     }
 
     private func receive(after received: Data) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: Self.longestReply) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: Self.pieceOfReply) {
             [self] data, _, ended, error in
             let received = received + (data ?? Data())
             if let answer = Answer(received) {

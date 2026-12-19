@@ -101,5 +101,7 @@ pub(crate) fn device(name: &str) -> PairedDevice {
         name: name.into(),
         identifier: Some("id1234".into()),
         tailscale: None,
+        collects: false,
+        number: None,
     }
 }

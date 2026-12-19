@@ -17,7 +17,7 @@ use common::computer::Computer;
 use common::{FakeDesktop, device};
 
 use phonepaste::{
-    Courier, PairedDevice, Parcel, Receipt, Route, Sound, Undelivered, send_clipboard_to,
+    Courier, Outbox, PairedDevice, Parcel, Receipt, Route, Sound, Undelivered, send_clipboard_to,
 };
 
 /// A way to the device where each try ends as the test says.
@@ -56,7 +56,13 @@ fn send(clipboard: &str, ending: Result<u16, Undelivered>) -> (Vec<(String, Stri
     };
     let courier = courier(&[ending]);
     let devices = Computer::new().devices;
-    send_clipboard_to(&desktop, &courier, &devices, &device("my-phone"));
+    send_clipboard_to(
+        &desktop,
+        &courier,
+        &Outbox::default(),
+        &devices,
+        &device("my-phone"),
+    );
     let carried = courier.carried.into_inner().unwrap();
     (carried, desktop.notifications().concat())
 }
@@ -73,7 +79,13 @@ fn send_away(endings: &[Result<u16, Undelivered>]) -> (usize, usize, String) {
         tailscale: Some("100.64.0.20".parse().unwrap()),
         ..device("my-phone")
     };
-    send_clipboard_to(&desktop, &courier, &Computer::new().devices, &phone);
+    send_clipboard_to(
+        &desktop,
+        &courier,
+        &Outbox::default(),
+        &Computer::new().devices,
+        &phone,
+    );
     let routes = courier.routes.into_inner().unwrap();
     let nearby = routes
         .iter()
@@ -134,6 +146,7 @@ fn a_phone_that_replies_says_where_it_is_when_away() {
     send_clipboard_to(
         &desktop,
         &courier(&[Ok(200)]),
+        &Outbox::default(),
         &devices,
         &device("my-phone"),
     );
@@ -184,7 +197,13 @@ fn a_clipboard_that_cannot_be_read_is_reported() {
     let courier = courier(&[Ok(200)]);
     let devices = Computer::new().devices;
 
-    send_clipboard_to(&desktop, &courier, &devices, &device("my-phone"));
+    send_clipboard_to(
+        &desktop,
+        &courier,
+        &Outbox::default(),
+        &devices,
+        &device("my-phone"),
+    );
 
     assert!(courier.carried.lock().unwrap().is_empty());
     assert_eq!(desktop.notifications(), ["Could not read the clipboard"]);
@@ -199,7 +218,13 @@ fn sending_from_this_computer_makes_no_sound_however_it_ends() {
         };
         let devices = Computer::new().devices;
 
-        send_clipboard_to(&desktop, &courier(&[ending]), &devices, &device("my-phone"));
+        send_clipboard_to(
+            &desktop,
+            &courier(&[ending]),
+            &Outbox::default(),
+            &devices,
+            &device("my-phone"),
+        );
 
         assert_eq!(desktop.sounds(), [Sound::Silent], "{ending:?}");
     }

@@ -123,10 +123,7 @@ impl Pairing {
                 Step::Differed => Some(Adding::CodesDiffered),
                 Step::Paired => Some(Adding::Paired {
                     phone,
-                    hotkey: self
-                        .devices
-                        .hotkey_goes_to()
-                        .is_some_and(|d| d.fingerprint == attempt.device.fingerprint),
+                    shortcut: self.devices.shortcut_to(&attempt.device.fingerprint),
                 }),
                 _ if attempt.is_over() => None,
                 Step::Comparing { code } => Some(Adding::Comparing {
@@ -172,6 +169,8 @@ impl Pairing {
             name: presentable(lines.next().unwrap_or_default()).ok_or(Refusal::Malformed)?,
             identifier: identifier(lines.next().unwrap_or_default())?,
             tailscale: None,
+            collects: false,
+            number: None,
         };
         let secret = self.person.random().ok_or(Refusal::NoRandomness)?;
         state.attempt = Some(Attempt {
