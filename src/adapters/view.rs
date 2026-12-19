@@ -22,6 +22,7 @@ pub(crate) enum Choice {
     HotkeyTo(Fingerprint),
     Remove(Fingerprint),
     LaunchAtLogin,
+    SendFeedback,
     Quit,
 }
 

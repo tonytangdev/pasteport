@@ -68,10 +68,10 @@ internal fun LookingScreen(
                     QuietButton(stringResource(R.string.pair_back)) { onType(null) }
                 } else {
                     QuietButton(stringResource(R.string.pair_not_showing)) { onType("") }
-                    PrivacyButton()
                 }
                 if (onCancel != null) QuietButton(stringResource(R.string.pair_cancel), onCancel)
             }
+            if (!isTyping) AboutButtons()
         },
     )
 }

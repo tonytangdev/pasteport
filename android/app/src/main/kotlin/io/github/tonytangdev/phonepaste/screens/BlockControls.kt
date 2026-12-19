@@ -1,5 +1,6 @@
 package io.github.tonytangdev.phonepaste.screens
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -78,14 +84,31 @@ internal fun QuietButtons(content: @Composable () -> Unit) =
 
 /** Google Play wants the privacy policy within reach inside the app too. */
 @Composable
-internal fun PrivacyButton() {
-    val browser = LocalUriHandler.current
-    val address = stringResource(R.string.privacy_address)
-    QuietButton(stringResource(R.string.privacy)) {
-        try {
-            browser.openUri(address)
-        } catch (_: IllegalArgumentException) {
-            // A phone without a browser has nowhere to show it, which is no reason to crash.
+internal fun AboutButtons() = QuietButtons {
+    val privacy = stringResource(R.string.privacy_address)
+    LinkButton(stringResource(R.string.privacy), link = privacy, address = privacy)
+    val feedback = stringResource(R.string.feedback_address)
+    val subject = Uri.encode(stringResource(R.string.feedback_subject))
+    LinkButton(stringResource(R.string.feedback), link = "mailto:$feedback?subject=$subject", address = feedback)
+}
+
+/** Opens [link], or makes way for [address] on a phone that has no app for it. */
+@Composable
+private fun LinkButton(label: String, link: String, address: String) {
+    val apps = LocalUriHandler.current
+    var isOpenable by remember { mutableStateOf(true) }
+    if (isOpenable) {
+        QuietButton(label) {
+            isOpenable = try {
+                apps.openUri(link)
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            }
+        }
+    } else {
+        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            SelectionContainer { Words(address, size = Size.LINK) }
         }
     }
 }

@@ -15,6 +15,7 @@ const USE_WIFI: &str = "wifi";
 const HOTKEY_TO: &str = "hotkey:";
 const REMOVE: &str = "remove:";
 const LAUNCH_AT_LOGIN: &str = "launch-at-login";
+const FEEDBACK: &str = "feedback";
 const QUIT: &str = "quit";
 
 pub(crate) struct Tray {
@@ -77,6 +78,7 @@ fn choice(id: &str) -> Option<Choice> {
         ADD => Some(Choice::AddDevice),
         USE_WIFI => Some(Choice::UseWifi),
         LAUNCH_AT_LOGIN => Some(Choice::LaunchAtLogin),
+        FEEDBACK => Some(Choice::SendFeedback),
         QUIT => Some(Choice::Quit),
         _ => None,
     }
@@ -111,6 +113,8 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
         view.at_login,
         None,
     ))?;
+    menu.append(&PredefinedMenuItem::separator())?;
+    menu.append(&MenuItem::with_id(FEEDBACK, "Send feedback…", true, None))?;
     menu.append(&MenuItem::with_id(QUIT, "Quit PhonePaste", true, None))?;
     Ok(menu)
 }
