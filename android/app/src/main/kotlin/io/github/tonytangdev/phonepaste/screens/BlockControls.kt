@@ -2,7 +2,10 @@ package io.github.tonytangdev.phonepaste.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +20,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import io.github.tonytangdev.phonepaste.R
 
 /** The main thing to do on a block. */
 @Composable
@@ -62,6 +68,26 @@ internal fun QuietButton(label: String, onClick: () -> Unit) = Box(
     contentAlignment = Alignment.Center,
 ) {
     Words(label, size = Size.LINK, style = TextStyle(textDecoration = TextDecoration.Underline))
+}
+
+/** Quiet buttons in a row, which go under each other when large text does not fit beside. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun QuietButtons(content: @Composable () -> Unit) =
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
+
+/** Google Play wants the privacy policy within reach inside the app too. */
+@Composable
+internal fun PrivacyButton() {
+    val browser = LocalUriHandler.current
+    val address = stringResource(R.string.privacy_address)
+    QuietButton(stringResource(R.string.privacy)) {
+        try {
+            browser.openUri(address)
+        } catch (_: IllegalArgumentException) {
+            // A phone without a browser has nowhere to show it, which is no reason to crash.
+        }
+    }
 }
 
 @Composable

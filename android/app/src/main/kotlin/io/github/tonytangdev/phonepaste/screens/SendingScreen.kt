@@ -7,14 +7,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -100,11 +96,9 @@ private fun SendClipboard(modifier: Modifier, onClick: () -> Unit) = BlockButton
     onClick = onClick,
 )
 
-// Two buttons that go under each other when large text does not fit beside.
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Others(onTest: () -> Unit, onReplace: () -> Unit) =
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        QuietButton(stringResource(R.string.paired_test), onTest)
-        QuietButton(stringResource(R.string.paired_replace), onReplace)
-    }
+private fun Others(onTest: () -> Unit, onReplace: () -> Unit) = QuietButtons {
+    QuietButton(stringResource(R.string.paired_test), onTest)
+    PrivacyButton()
+    QuietButton(stringResource(R.string.paired_replace), onReplace)
+}

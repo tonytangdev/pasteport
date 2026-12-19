@@ -1,6 +1,5 @@
 package io.github.tonytangdev.phonepaste.screens
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -64,13 +63,13 @@ internal fun LookingScreen(
                 Explanation(computers.size, isNew = problem == null, onSendLink)
             }
             Spacer(Modifier.weight(1f))
-            Row {
+            QuietButtons {
                 if (isTyping) {
                     QuietButton(stringResource(R.string.pair_back)) { onType(null) }
                 } else {
                     QuietButton(stringResource(R.string.pair_not_showing)) { onType("") }
+                    PrivacyButton()
                 }
-                Spacer(Modifier.weight(1f))
                 if (onCancel != null) QuietButton(stringResource(R.string.pair_cancel), onCancel)
             }
         },
