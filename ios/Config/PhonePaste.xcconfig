@@ -1,8 +1,8 @@
 // Settings of both the app and its share extension.
 
-MARKETING_VERSION = 0.4.0
+MARKETING_VERSION = 0.6.0
 // App Store Connect refuses a build whose number it has already seen.
-CURRENT_PROJECT_VERSION = 1
+CURRENT_PROJECT_VERSION = 2
 
 SDKROOT = iphoneos
 IPHONEOS_DEPLOYMENT_TARGET = 18.0
