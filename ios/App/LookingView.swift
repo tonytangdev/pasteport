@@ -34,16 +34,15 @@ struct LookingView: View {
             if let problem { Text(problem).font(.title3.weight(.semibold)) }
             if isTyping { type } else { explain }
             Spacer(minLength: 0)
-            HStack {
+            QuietButtons {
                 if isTyping {
                     Button("Back") { typed = nil }
                 } else {
                     Button("It’s not showing up") { typed = "" }
+                    FeedbackButton()
                 }
-                Spacer()
                 if let cancel { Button("Cancel", action: cancel) }
             }
-            .buttonStyle(.quiet)
         }
     }
 

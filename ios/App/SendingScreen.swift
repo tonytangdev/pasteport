@@ -81,17 +81,11 @@ struct SendingScreen: View {
                 .frame(maxWidth: .infinity)
         }
         Spacer(minLength: 12)
-        ViewThatFits(in: .horizontal) {
-            HStack { others(spacer: true) }
-            VStack(alignment: .leading) { others(spacer: false) }
+        QuietButtons {
+            Button("Send a test") { deliver { "Hello from PhonePaste" } }
+            FeedbackButton()
+            Button("Change computer", action: replace)
         }
-        .buttonStyle(.quiet)
-    }
-
-    @ViewBuilder private func others(spacer: Bool) -> some View {
-        Button("Send a test") { deliver { "Hello from PhonePaste" } }
-        if spacer { Spacer() }
-        Button("Change computer", action: replace)
     }
 
     private var paste: some View {

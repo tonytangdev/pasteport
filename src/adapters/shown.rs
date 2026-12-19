@@ -1,16 +1,19 @@
 //! The agent as the person sees it: the menu, the window and the hotkey.
 
-use phonepaste::Shortcut;
+use phonepaste::{Desktop, Shortcut, Sound};
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 
 use super::agent::Agent;
 use super::event_loop::News;
 use super::person::Question;
+use super::this_computer::ThisComputer;
 use super::tray::{Choice, Tray, View};
 use super::updates::Updating;
 use super::view::Pressed;
 use super::window::Window;
 use super::{hotkey, network};
+
+const FEEDBACK: &str = "mailto:phonepaste@tonytang.dev?subject=PhonePaste%20feedback%20%28Mac%29";
 
 pub(crate) struct Shown {
     agent: Agent,
@@ -75,6 +78,7 @@ impl Shown {
             News::Chosen(Choice::HotkeyTo(device)) => devices.send_hotkey_to(&device),
             News::Chosen(Choice::Remove(device)) => devices.forget(&device),
             News::Chosen(Choice::LaunchAtLogin) => Tray::switch_launch_at_login(),
+            News::Chosen(Choice::SendFeedback) => send_feedback(),
             News::Chosen(Choice::Update) => {
                 if let Some(updating) = &self.updating {
                     updating.choose();
@@ -169,5 +173,14 @@ impl Shown {
             at_login: Tray::launches_at_login(),
             updates: self.updating.as_ref().map(Updating::about),
         });
+    }
+}
+
+fn send_feedback() {
+    if ThisComputer.open_url(FEEDBACK).is_err() {
+        ThisComputer.notify(
+            "Send your feedback to phonepaste@tonytang.dev",
+            Sound::Silent,
+        );
     }
 }

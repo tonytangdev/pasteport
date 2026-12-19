@@ -124,6 +124,12 @@ On a Mac, what arrives also makes a short sound. macOS asks once, at the first
 notification, whether PhonePaste may show them; change it later in System
 Settings → Notifications.
 
+## Send feedback
+
+Choose **Send feedback…** in the menu on the computer, or tap **Feedback** in the app on
+the phone. Both start an email to phonepaste@tonytang.dev, with a subject that says which
+app it is about. Nothing else is filled in, and nothing is sent until you send it.
+
 ## Known limits
 
 - Without Tailscale, the devices have to be on the same network, and it has to let

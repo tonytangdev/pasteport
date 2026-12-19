@@ -17,6 +17,7 @@ const REMOVE: &str = "remove:";
 const LAUNCH_AT_LOGIN: &str = "launch-at-login";
 const UPDATE: &str = "update";
 const UPDATES_BY_ITSELF: &str = "updates-by-itself";
+const FEEDBACK: &str = "feedback";
 const QUIT: &str = "quit";
 
 pub(crate) struct Tray {
@@ -79,6 +80,7 @@ fn choice(id: &str) -> Option<Choice> {
         LAUNCH_AT_LOGIN => Some(Choice::LaunchAtLogin),
         UPDATE => Some(Choice::Update),
         UPDATES_BY_ITSELF => Some(Choice::UpdatesByItself),
+        FEEDBACK => Some(Choice::SendFeedback),
         QUIT => Some(Choice::Quit),
         _ => None,
     }
@@ -133,6 +135,7 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
     if let Some(about) = view.updates.as_ref().filter(|about| !about.is_waiting) {
         append_updates(&menu, about)?;
     }
+    menu.append(&MenuItem::with_id(FEEDBACK, "Send feedback…", true, None))?;
     menu.append(&MenuItem::with_id(QUIT, "Quit PhonePaste", true, None))?;
     Ok(menu)
 }

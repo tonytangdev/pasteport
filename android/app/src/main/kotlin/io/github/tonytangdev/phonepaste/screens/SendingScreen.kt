@@ -56,6 +56,7 @@ internal fun SendingScreen(
         device = {
             Controls(isSending, delivery, onSendClipboard, onReplace)
             Others(onTest, onReplace)
+            AboutButtons()
         },
     )
 }
@@ -99,6 +100,5 @@ private fun SendClipboard(modifier: Modifier, onClick: () -> Unit) = BlockButton
 @Composable
 private fun Others(onTest: () -> Unit, onReplace: () -> Unit) = QuietButtons {
     QuietButton(stringResource(R.string.paired_test), onTest)
-    PrivacyButton()
     QuietButton(stringResource(R.string.paired_replace), onReplace)
 }

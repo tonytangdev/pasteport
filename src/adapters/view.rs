@@ -26,6 +26,7 @@ pub(crate) enum Choice {
     LaunchAtLogin,
     Update,
     UpdatesByItself,
+    SendFeedback,
     Quit,
 }
 
