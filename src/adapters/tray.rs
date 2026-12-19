@@ -11,7 +11,6 @@ pub(crate) use super::view::{Choice, View};
 use super::{hotkey, login};
 
 const ADD: &str = "add";
-const STOP_ADDING: &str = "stop-adding";
 const USE_WIFI: &str = "wifi";
 const HOTKEY_TO: &str = "hotkey:";
 const REMOVE: &str = "remove:";
@@ -76,7 +75,6 @@ fn choice(id: &str) -> Option<Choice> {
     }
     match id {
         ADD => Some(Choice::AddDevice),
-        STOP_ADDING => Some(Choice::StopAdding),
         USE_WIFI => Some(Choice::UseWifi),
         LAUNCH_AT_LOGIN => Some(Choice::LaunchAtLogin),
         QUIT => Some(Choice::Quit),
@@ -97,11 +95,7 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
             view.hotkey_goes_to == Some(device.fingerprint),
         )?)?;
     }
-    menu.append(&if view.adding {
-        MenuItem::with_id(STOP_ADDING, "Stop looking for a device", true, None)
-    } else {
-        MenuItem::with_id(ADD, "Add a device…", true, None)
-    })?;
+    menu.append(&MenuItem::with_id(ADD, "Add a device…", true, None))?;
     menu.append(&PredefinedMenuItem::separator())?;
     menu.append(&CheckMenuItem::with_id(
         USE_WIFI,
@@ -113,7 +107,7 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
     menu.append(&CheckMenuItem::with_id(
         LAUNCH_AT_LOGIN,
         "Launch at login",
-        login::IS_POSSIBLE,
+        login::is_possible(),
         view.at_login,
         None,
     ))?;

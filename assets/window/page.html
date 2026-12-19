@@ -1,0 +1,89 @@
+<main id="window" data-stage="">
+  <section class="block computer">
+    <svg viewBox="0 0 352 472" aria-hidden="true"><path d="M36 0H324a28 28 0 0 1 28 28V176a12 12 0 0 1-12 12H324a22 22 0 0 0-22 22V262a22 22 0 0 0 22 22H340a12 12 0 0 1 12 12V444a28 28 0 0 1-28 28H36a36 36 0 0 1-36-36V36a36 36 0 0 1 36-36Z"/></svg>
+    <div class="words" aria-live="polite">
+      <div data-for="looking">
+        <p class="small">This computer</p>
+        <h1 data-text="computer"></h1>
+        <p class="lead">Looking for your phone…</p>
+        <div class="end">
+          <button class="quiet" id="help" aria-expanded="false" aria-controls="helping">It’s not showing up</button>
+          <div id="helping" hidden>
+            <p>Both have to be on the same Wi-Fi. If System Settings lists PhonePaste under Privacy &amp; Security, Local Network, turn it on there.</p>
+            <p data-if="address">Some networks hide devices from each other. With Tailscale on both, tap “It’s not showing up” on the phone and type <strong class="address" data-text="address"></strong></p>
+            <p data-unless="address">Guest networks often hide devices from each other. Then use another one.</p>
+          </div>
+        </div>
+      </div>
+      <div data-for="comparing">
+        <p class="small" data-text="computer"></p>
+        <p class="code" id="code"></p>
+        <p class="lead">Does <span data-text="phone"></span> show the same code?</p>
+      </div>
+      <div data-for="waiting">
+        <p class="small" data-text="computer"></p>
+        <h1>Almost there</h1>
+      </div>
+      <div data-for="paired">
+        <p class="small" data-text="computer"></p>
+        <h1>You’re set</h1>
+        <p class="lead"><span data-text="phone"></span> is paired with this computer.</p>
+      </div>
+      <div data-for="differed">
+        <h1>The codes were different</h1>
+        <p class="lead">Nothing was paired. Someone may be between the two devices, so try again on a Wi-Fi you trust.</p>
+        <div class="end"><button class="solid" data-say="again">Try again</button></div>
+      </div>
+      <div data-for="over">
+        <p class="small" data-text="computer"></p>
+        <h1>No phone came by</h1>
+        <p class="lead">This computer has stopped looking, so that nobody else finds it.</p>
+        <div class="end"><button class="solid" data-say="again">Look again</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block phone">
+    <svg viewBox="0 0 420 472" aria-hidden="true"><path d="M72 0H384a36 36 0 0 1 36 36V436a36 36 0 0 1-36 36H72a28 28 0 0 1-28-28V288a12 12 0 0 0-12-12H18a18 18 0 0 1-18-18V214a18 18 0 0 1 18-18H32a12 12 0 0 0 12-12V28a28 28 0 0 1 28-28Z"/></svg>
+    <div class="words">
+      <div data-for="looking over">
+        <h2>Get PhonePaste on your phone</h2>
+        <!-- qr -->
+        <p>Scan this with its camera, or go to <strong class="address">tonytang.dev/phonepaste</strong></p>
+        <h2 class="then">Then open it there</h2>
+        <p>On the same Wi-Fi, tap <strong data-text="computer"></strong>.</p>
+      </div>
+      <div data-for="differed">
+        <h2>On your phone</h2>
+        <p>Tap <strong>Different</strong> if it still asks. Once this computer looks again, tap <strong data-text="computer"></strong> there.</p>
+      </div>
+      <div data-for="comparing">
+        <h1 data-text="phone"></h1>
+        <p class="lead">Look at both screens before you answer.</p>
+        <!-- Alike on purpose: neither may be the one to click without looking. -->
+        <div class="end answers">
+          <button class="solid" data-say="same">Same code</button>
+          <button class="solid" data-say="different">Different</button>
+        </div>
+      </div>
+      <div data-for="waiting">
+        <p class="small">Now on</p>
+        <h1 data-text="phone"></h1>
+        <p class="lead">Tap <strong>Same code</strong> there too.</p>
+      </div>
+      <div data-for="paired">
+        <h2>From <span data-text="phone"></span></h2>
+        <p>Share a link or some text, and pick PhonePaste. Links open here, text is ready to paste.</p>
+        <div data-if="hotkey">
+          <h2 class="then">To <span data-text="phone"></span></h2>
+          <p>Press <kbd data-text="hotkey"></kbd> to send what you last copied.</p>
+        </div>
+        <div class="end">
+          <label class="login" data-if="login"><input type="checkbox" id="login" role="switch"> Launch at login</label>
+          <p class="login" data-unless="login">To launch it at login, move PhonePaste to Applications first.</p>
+          <button class="solid" data-say="close">Done</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>

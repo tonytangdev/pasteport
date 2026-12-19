@@ -4,12 +4,22 @@
 use std::path::PathBuf;
 use std::{env, fs, io};
 
-pub(crate) const IS_POSSIBLE: bool = cfg!(target_os = "macos");
-
 const LABEL: &str = "io.github.tonytangdev.phonepaste.desktop";
 
+/// Not from a disk image, nor from where macOS runs an app that was opened in
+/// the folder it was downloaded to: neither is there after a restart.
+pub(crate) fn is_possible() -> bool {
+    cfg!(target_os = "macos")
+        && env::current_exe().is_ok_and(|program| {
+            !program.starts_with("/Volumes")
+                && !program
+                    .components()
+                    .any(|c| c.as_os_str() == "AppTranslocation")
+        })
+}
+
 pub(crate) fn is_on() -> bool {
-    IS_POSSIBLE && description().is_ok_and(|file| file.exists())
+    cfg!(target_os = "macos") && description().is_ok_and(|file| file.exists())
 }
 
 pub(crate) fn set(on: bool) -> io::Result<()> {

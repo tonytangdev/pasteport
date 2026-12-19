@@ -31,15 +31,16 @@ silicon and Intel. To build it instead:
     mv target/PhonePaste.app /Applications/
     open /Applications/PhonePaste.app
 
-Its icon in the menu bar says what it is doing and holds the rest: adding and
+With no device paired yet, a window shows how to set your phone up: scan the code in it
+to get PhonePaste there. The icon in the menu bar says what it is doing and holds the rest: adding and
 removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
 to (⌃⌥⌘V in the menu), and **Launch at login**. macOS asks once whether it may find devices on the
 local network; without that, phones cannot find it.
 
 ## Pair
 
-1. On the computer, choose **Add a device…** in PhonePaste's menu. It looks for
-   ten minutes, and by itself when nothing is paired yet.
+1. On the computer, choose **Add a device…** in PhonePaste's menu. Its window opens by
+   itself when nothing is paired yet, and looks for ten minutes or until you close it.
 2. Open PhonePaste on the phone, on the same Wi-Fi, and tap the computer.
 3. Compare the codes, and tap **Same code** on both screens if they are.
 
@@ -48,8 +49,8 @@ phone is paired with one computer; a computer with any number of phones.
 
 Some networks, such as guest Wi-Fi, hide devices from each other, so the computer
 never shows up on the phone. With Tailscale on both, type the computer's Tailscale
-name or address on the phone instead; the menu shows the address while a device is
-being added. The code is compared all the same.
+name or address on the phone instead; the window shows the address under **It's not
+showing up**. The code is compared all the same.
 
 How it works is written down in [protocol/pairing.md](protocol/pairing.md).
 
@@ -183,4 +184,5 @@ The files are stored as one line of text: `base64 -i file | pbcopy`.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The Mac app contains
+[option-ext](https://crates.io/crates/option-ext), unchanged, under the MPL 2.0.

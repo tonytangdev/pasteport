@@ -8,7 +8,7 @@ use phonepaste::{Devices, Fingerprint, Me, Options, Pairing, Ready};
 use super::bonjour::{self, Nearby};
 use super::courier::ToDevices;
 use super::doorway::Doorway;
-use super::person::{AtThisComputer, computer_name};
+use super::person::{AtThisComputer, Question, computer_name};
 use super::storage::{self, Identity};
 use super::this_computer::ThisComputer;
 use super::{encryption, network};
@@ -21,7 +21,7 @@ pub(crate) struct Agent {
 }
 
 impl Agent {
-    pub(crate) fn new() -> io::Result<Self> {
+    pub(crate) fn new(ask: impl Fn(Question) + Send + Sync + 'static) -> io::Result<Self> {
         let identity = storage::identity()?;
         let devices = Arc::new(Devices::recall(Box::new(storage::devices()?)));
         let fingerprint = Fingerprint::of_certificate(&identity.certificate);
@@ -31,7 +31,7 @@ impl Agent {
             // Random, since the certificate is, and nothing more to keep.
             identifier: fingerprint.to_string().chars().take(16).collect(),
         };
-        let pairing = Pairing::new(me, Arc::new(AtThisComputer), Arc::clone(&devices));
+        let pairing = Pairing::new(me, Arc::new(AtThisComputer { ask }), Arc::clone(&devices));
         Ok(Self {
             devices,
             pairing,

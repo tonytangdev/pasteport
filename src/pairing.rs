@@ -1,12 +1,13 @@
 //! Pairing with a phone, as `protocol/pairing.md` agrees it.
 
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use sha2::{Digest, Sha256};
-
 use crate::identity::{from_hex, to_hex};
-use crate::{Devices, Fingerprint, PairedDevice};
+use crate::tailnet::tailscale_address;
+use crate::transcript::{code, commitment};
+use crate::{Adding, Devices, Fingerprint, PairedDevice};
 
 /// Agreed with the phone, which gives up at the same time.
 const ATTEMPT_LASTS: Duration = Duration::from_secs(120);
@@ -48,8 +49,9 @@ pub(crate) enum Progress {
 
 enum Step {
     Committed { secret: [u8; 32] },
-    Comparing,
+    Comparing { code: String },
     Agreed,
+    Differed,
     Paired,
 }
 
@@ -96,12 +98,55 @@ impl Pairing {
     }
 
     pub fn close(&self) {
-        *self.state() = State::default();
+        let mut state = self.state();
+        state.open_until = None;
+        // A phone that has just paired may ask again, if the reply got lost.
+        state.attempt = state
+            .attempt
+            .take()
+            .filter(|a| matches!(a.step, Step::Paired));
     }
 
     #[must_use]
     pub fn is_open(&self) -> bool {
         self.state().is_open()
+    }
+
+    /// What to tell the person since the last `open`.
+    #[must_use]
+    pub fn adding(&self, my_addresses: impl IntoIterator<Item = IpAddr>) -> Adding {
+        let state = self.state();
+        let is_open = state.is_open();
+        let told = state.attempt.as_ref().and_then(|attempt| {
+            let phone = attempt.device.name.clone();
+            match &attempt.step {
+                Step::Differed => Some(Adding::CodesDiffered),
+                Step::Paired => Some(Adding::Paired {
+                    phone,
+                    hotkey: self
+                        .devices
+                        .hotkey_goes_to()
+                        .is_some_and(|d| d.fingerprint == attempt.device.fingerprint),
+                }),
+                _ if attempt.is_over() => None,
+                Step::Comparing { code } => Some(Adding::Comparing {
+                    phone,
+                    code: code.clone(),
+                }),
+                Step::Agreed => Some(Adding::WaitingForPhone { phone }),
+                Step::Committed { .. } => None,
+            }
+        });
+        drop(state);
+        told.unwrap_or_else(|| {
+            if is_open {
+                Adding::Looking {
+                    or_type: tailscale_address(my_addresses),
+                }
+            } else {
+                Adding::RanOut
+            }
+        })
     }
 
     #[must_use]
@@ -140,16 +185,16 @@ impl Pairing {
     /// Gives this computer's half away, once, and asks the person.
     pub(crate) fn reveal(&self, phone: Fingerprint, body: &str) -> Result<String, Refusal> {
         let theirs = from_hex(body.trim()).ok_or(Refusal::Malformed)?;
-        let (name, began, secret) = {
+        let (name, began, secret, code) = {
             let mut state = self.state();
             let attempt = state.attempt_of(phone)?;
             let Step::Committed { secret } = attempt.step else {
                 return Err(Refusal::Closed);
             };
-            attempt.step = Step::Comparing;
-            (attempt.device.name.clone(), attempt.began, secret)
+            let code = code(&self.me.fingerprint, &phone, &secret, &theirs);
+            attempt.step = Step::Comparing { code: code.clone() };
+            (attempt.device.name.clone(), attempt.began, secret, code)
         };
-        let code = code(&self.me.fingerprint, &phone, &secret, &theirs);
         let pairing = self.clone();
         self.person.compare_codes(
             &name,
@@ -164,10 +209,10 @@ impl Pairing {
         let mut state = self.state();
         let attempt = state.attempt_of(phone)?;
         match attempt.step {
-            Step::Comparing => Ok(Progress::Waiting),
+            Step::Comparing { .. } => Ok(Progress::Waiting),
             // Asked again because the first reply got lost.
             Step::Paired => Ok(Progress::Paired),
-            Step::Committed { .. } => Err(Refusal::Closed),
+            Step::Committed { .. } | Step::Differed => Err(Refusal::Closed),
             Step::Agreed => {
                 attempt.step = Step::Paired;
                 self.devices.remember(attempt.device.clone());
@@ -191,12 +236,19 @@ impl Pairing {
             attempt.step = Step::Agreed;
         } else {
             // Closed for everyone: codes that differ mean that someone is in between.
-            *state = State::default();
+            attempt.step = Step::Differed;
+            state.open_until = None;
         }
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Attempt {
+    fn is_over(&self) -> bool {
+        self.began.elapsed() >= ATTEMPT_LASTS
     }
 }
 
@@ -206,9 +258,7 @@ impl State {
     }
 
     fn current(&mut self) -> Option<&mut Attempt> {
-        self.attempt
-            .as_mut()
-            .filter(|a| a.began.elapsed() < ATTEMPT_LASTS)
+        self.attempt.as_mut().filter(|a| !a.is_over())
     }
 
     fn attempt_of(&mut self, phone: Fingerprint) -> Result<&mut Attempt, Refusal> {
@@ -216,31 +266,6 @@ impl State {
             .filter(|a| a.device.fingerprint == phone)
             .ok_or(Refusal::Closed)
     }
-}
-
-fn commitment(computer: &Fingerprint, phone: &Fingerprint, secret: &[u8; 32]) -> [u8; 32] {
-    Sha256::new()
-        .chain_update(b"phonepaste commitment 1")
-        .chain_update(computer.bytes())
-        .chain_update(phone.bytes())
-        .chain_update(secret)
-        .finalize()
-        .into()
-}
-
-fn code(computer: &Fingerprint, phone: &Fingerprint, ours: &[u8; 32], theirs: &[u8; 32]) -> String {
-    let hash = Sha256::new()
-        .chain_update(b"phonepaste code 1")
-        .chain_update(computer.bytes())
-        .chain_update(phone.bytes())
-        .chain_update(ours)
-        .chain_update(theirs)
-        .finalize();
-    let number = hash
-        .iter()
-        .take(8)
-        .fold(0_u64, |n, byte| (n << 8) | u64::from(*byte));
-    format!("{:06}", number % 1_000_000)
 }
 
 fn presentable(name: &str) -> Option<String> {

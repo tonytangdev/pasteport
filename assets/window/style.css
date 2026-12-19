@@ -1,0 +1,68 @@
+/* The colours are the phone apps' (ios/Shared/Plug/Palette.swift). */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#eef1f6, #0b0e15);
+  --ink: light-dark(#131c33, #f1f4fa);
+  --quiet-ink: light-dark(#56617a, #a2adc4);
+  --computer: light-dark(#1a2747, #2a3a63);
+  --phone: #2a62dd;
+  --wrong: #a3262a;
+  --on-button: #1b4fc4;
+}
+
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--ground); color: var(--ink); overflow: hidden; cursor: default;
+  font: 15px/1.45 -apple-system, system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+}
+[hidden] { display: none !important; }
+
+h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+h2 { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+h2.then { margin-top: 18px; }
+h2 + p { margin-top: 6px; }
+.small { opacity: 0.8; margin-bottom: 4px; }
+.lead { font-size: 17px; margin-top: 10px; }
+.address { user-select: text; -webkit-user-select: text; white-space: nowrap; }
+
+/* The window is 840 by 520 and cannot be resized: see src/adapters/window.rs. */
+.block { position: absolute; top: 24px; height: 472px; transition: translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.block > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.computer { left: 24px; width: 352px; color: #fff; }
+.computer > svg path { fill: var(--computer); transition: fill 0.2s; }
+.computer .words { position: absolute; inset: 28px 62px 28px 28px; }
+.phone { left: 396px; width: 420px; color: #fff; }
+.phone > svg path { fill: var(--phone); }
+.phone .words { position: absolute; inset: 28px 28px 28px 72px; }
+[data-for] { display: flex; flex-direction: column; height: 100%; }
+.end { margin-top: auto; }
+
+/* Nobody there yet. */
+:is([data-stage='looking'], [data-stage='differed'], [data-stage='over']) .phone {
+  color: var(--ink);
+  & > svg path { fill: none; stroke: var(--quiet-ink); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 7 8; }
+}
+[data-stage='differed'] .computer > svg path { fill: var(--wrong); }
+[data-stage='waiting'] { & .computer { translate: 23px; } & .phone { translate: -23px; } }
+[data-stage='paired'] { & .computer { translate: 30px; } & .phone { translate: -30px; } }
+
+/* White in the dark too, with its margin: cameras need both. */
+.qr { width: 176px; margin: 14px 0 12px; background: #fff; border-radius: 12px; fill: #131c33; shape-rendering: crispEdges; }
+.code { font-size: 62px; font-weight: 700; line-height: 1; margin: 34px 0 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+button { font: inherit; font-weight: 600; border: 0; }
+.solid {
+  display: block; width: 100%; min-height: 48px; padding: 8px 18px; border-radius: 14px;
+  background: #fff; color: var(--on-button); font-size: 17px;
+}
+.solid:active { opacity: 0.85; }
+.answers { display: grid; gap: 12px; }
+.quiet { background: none; color: inherit; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+#helping p { margin-top: 8px; font-size: 14px; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+kbd { font: inherit; font-weight: 700; letter-spacing: 0.08em; }
+.login { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.login input { width: 18px; height: 18px; accent-color: #1a2747; color-scheme: light; }
+
+@media (prefers-reduced-motion: reduce) { .block, .computer > svg path { transition: none; } }

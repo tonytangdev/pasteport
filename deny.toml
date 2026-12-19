@@ -35,6 +35,12 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# Copyleft, but of its own two small files only: using it unchanged leaves
+# PhonePaste MIT. It comes with wry, which draws the window, through dirs.
+[[licenses.exceptions]]
+crate = "option-ext"
+allow = ["MPL-2.0"]
+
 [bans]
 # Duplicates come from the windowing and Windows crates and are not ours to
 # fix; they are reported so that they stay visible.

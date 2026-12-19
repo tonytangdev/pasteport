@@ -34,6 +34,11 @@ notify-rust = "4.19.0"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tray-icon = { version = "0.28.0", default-features = false }
 
+# The window that adds a device. Only on a Mac, since only a Mac can pair so far;
+# on Linux it would also bring in all of WebKitGTK.
+[target.'cfg(target_os = "macos")'.dependencies]
+wry = { version = "0.58.2", default-features = false }
+
 [dev-dependencies]
 # Plain http only: the tests send to this computer itself.
 ureq = { version = "3.6.0", default-features = false }

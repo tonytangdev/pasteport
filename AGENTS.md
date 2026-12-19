@@ -127,7 +127,8 @@ The apps draw one picture: the computer and the device as two blocks that plug
 into each other, and what is sent as a sheet of paper. How far apart they are and
 where the parcel is come from what the core says (`Delivery`, `Problem`,
 `Whereabouts`, `PairingStep`). Android draws it in `screens/` with Compose
-Foundation, without Material; iOS in `ios/Shared/Plug/`. Change both together.
+Foundation, without Material; iOS in `ios/Shared/Plug/`; the desktop agent, while it
+adds a device (`Adding`), in `assets/window/`. Change them together.
 
 - The paper never shows what was sent, and is never see-through.
 - What moves starts where the person tapped, and crosses no text.
