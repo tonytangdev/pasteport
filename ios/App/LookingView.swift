@@ -2,13 +2,13 @@ import PhonePasteAdapters
 import PhonePasteCore
 import SwiftUI
 
-/// Shows the computers in sight, and offers to type an address when there are none.
+/// Shows the computers in sight and, while there are none, how to set one up.
 struct LookingView: View {
-    private static let timeBeforeOfferingToTypeSeconds = 15
+    private static let download = "tonytang.dev/phonepaste"
 
     let computers: [String]
     let problem: String?
-    /// Nil until typing is offered.
+    /// Nil until the person asks to type.
     @Binding var typed: String?
     let cancel: (() -> Void)?
     let pair: (@escaping @MainActor () async -> Place?) -> Void
@@ -20,6 +20,13 @@ struct LookingView: View {
         Plug(fit: .apart, computerLook: computers.isEmpty ? .missing : .there) {
             if computers.isEmpty {
                 Text(isTyping ? "Still looking…" : "Looking for your computer…").font(.title.bold())
+                if !isTyping {
+                    Text("On your Mac, get PhonePaste from")
+                    // Large text wraps after the slash, and shrinks rather than get a hyphen
+                    // that somebody would type.
+                    Text(Self.download.replacing("/", with: "/\u{200B}"))
+                        .font(.title3.bold()).lineLimit(2).minimumScaleFactor(0.5)
+                }
             } else {
                 found
             }
@@ -28,15 +35,15 @@ struct LookingView: View {
             if isTyping { type } else { explain }
             Spacer(minLength: 0)
             HStack {
-                if !isTyping { Button("It’s not showing up") { typed = "" } }
+                if isTyping {
+                    Button("Back") { typed = nil }
+                } else {
+                    Button("It’s not showing up") { typed = "" }
+                }
                 Spacer()
                 if let cancel { Button("Cancel", action: cancel) }
             }
             .buttonStyle(.quiet)
-        }
-        .task {
-            try? await Task.sleep(for: .seconds(Self.timeBeforeOfferingToTypeSeconds))
-            if computers.isEmpty, !isTyping { typed = "" }
         }
     }
 
@@ -56,7 +63,12 @@ struct LookingView: View {
 
     @ViewBuilder private var explain: some View {
         if computers.isEmpty {
-            Text("On your computer, open the PhonePaste menu and choose **Add a device…**").font(.title3)
+            Text("1. Get PhonePaste on your Mac").font(.title3.weight(.semibold))
+            if let link = URL(string: "https://\(Self.download)/") {
+                ShareLink("Send the link to my Mac", item: link).labelStyle(.titleOnly).buttonStyle(.block)
+            }
+            Text("2. Open it there").font(.title3.weight(.semibold))
+            Text("Its window looks for this device. If there is no window, choose **Add a device…** in its menu.")
             Text("Both must be on the same Wi-Fi. If iOS asks, allow PhonePaste to find devices on it.")
         } else {
             if problem == nil {
@@ -69,7 +81,7 @@ struct LookingView: View {
     @ViewBuilder private var type: some View {
         Text("Not showing up?").font(.title2.bold())
         Text(
-            "On your computer, choose **Add a device…** in the PhonePaste menu. Some networks still hide devices from each other. With Tailscale on both, type the computer’s Tailscale name or address instead."
+            "Keep the PhonePaste window open on your computer, and both devices on the same Wi-Fi. Some networks still hide them from each other. With Tailscale on both, type the computer’s Tailscale name or address instead."
         )
         TextField(
             "Tailscale name or address",

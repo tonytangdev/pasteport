@@ -1,6 +1,8 @@
 package io.github.tonytangdev.phonepaste
 
 import android.Manifest
+import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -57,6 +59,12 @@ class SettingsActivity : ComponentActivity() {
         setContent { Screen() }
     }
 
+    /** Looking may have ended while its person was setting the computer up. */
+    override fun onRestart() {
+        super.onRestart()
+        (stage as? Stage.Looking)?.let { lookForComputers(it.problem) }
+    }
+
     override fun onDestroy() {
         stopLooking()
         super.onDestroy()
@@ -74,6 +82,7 @@ class SettingsActivity : ComponentActivity() {
                 val name = typed.orEmpty()
                 if (name.isNotEmpty()) pairWith { tailnetAddress(name) { InetAddress.getAllByName(it).toList() } }
             },
+            onSendLink = ::sendDownloadLink,
             onCancel = if (Settings(this).computer == null) null else ::goHome,
         )
 
@@ -175,14 +184,6 @@ class SettingsActivity : ComponentActivity() {
         search = null
     }
 
-    private fun askToShowNotifications() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        }
-    }
-
     companion object {
         private const val ACTION_PAIR = "io.github.tonytangdev.phonepaste.action.PAIR"
         private const val SECRET_BYTES = 32
@@ -192,5 +193,24 @@ class SettingsActivity : ComponentActivity() {
         fun pairIntent(context: Context): Intent = Intent(context, SettingsActivity::class.java)
             .setAction(ACTION_PAIR)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+}
+
+/** Where to get PhonePaste, for the computer that does not have it yet. */
+internal fun Context.sendDownloadLink() {
+    val link = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, "https://${getString(R.string.pair_download)}/")
+    val chooser = Intent.createChooser(link, getString(R.string.pair_send_link))
+        // This app would send it to the computer that is not there yet.
+        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this, SendActivity::class.java)))
+    startActivity(chooser)
+}
+
+internal fun Activity.askToShowNotifications() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) {
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
     }
 }

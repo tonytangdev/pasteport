@@ -5,23 +5,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.tonytangdev.phonepaste.R
-import kotlinx.coroutines.delay
 
-private const val BEFORE_OFFERING_TO_TYPE_MILLIS = 15_000L
+private val Bold = TextStyle(fontWeight = FontWeight.Bold)
 
 /**
- * Shows the computers in sight, and offers to type an address when there are
- * none. [typed] is null until it is offered.
+ * Shows the computers in sight and, while there are none, how to set one up.
+ * [typed] is null until the person asks to type.
  */
 @Composable
 internal fun LookingScreen(
@@ -29,16 +27,12 @@ internal fun LookingScreen(
     problem: String?,
     typed: String?,
     onPick: (String) -> Unit,
-    onType: (String) -> Unit,
+    onType: (String?) -> Unit,
     onConnect: () -> Unit,
+    onSendLink: () -> Unit,
     onCancel: (() -> Unit)?,
 ) {
     val isTyping = typed != null
-    val isNeeded by rememberUpdatedState(computers.isEmpty() && !isTyping)
-    LaunchedEffect(Unit) {
-        delay(BEFORE_OFFERING_TO_TYPE_MILLIS)
-        if (isNeeded) onType("")
-    }
     Plug(
         fit = Fit.APART,
         look = if (computers.isEmpty()) ComputerLook.MISSING else ComputerLook.THERE,
@@ -48,6 +42,12 @@ internal fun LookingScreen(
                     stringResource(if (isTyping) R.string.pair_still_looking else R.string.pair_looking),
                     size = Size.NAME,
                 )
+                if (!isTyping) {
+                    Words(stringResource(R.string.pair_get_it_at))
+                    // Large text needs a place to wrap.
+                    val download = stringResource(R.string.pair_download).replace("/", "/\u200B")
+                    Words(download, size = Size.LEAD, style = Bold)
+                }
             } else {
                 Found(computers, onPick)
             }
@@ -61,11 +61,15 @@ internal fun LookingScreen(
             ) {
                 Typing(typed, onType, onConnect)
             } else {
-                Explanation(computers.size, isNew = problem == null)
+                Explanation(computers.size, isNew = problem == null, onSendLink)
             }
             Spacer(Modifier.weight(1f))
             Row {
-                if (!isTyping) QuietButton(stringResource(R.string.pair_not_showing)) { onType("") }
+                if (isTyping) {
+                    QuietButton(stringResource(R.string.pair_back)) { onType(null) }
+                } else {
+                    QuietButton(stringResource(R.string.pair_not_showing)) { onType("") }
+                }
                 Spacer(Modifier.weight(1f))
                 if (onCancel != null) QuietButton(stringResource(R.string.pair_cancel), onCancel)
             }
@@ -87,9 +91,12 @@ private fun Found(computers: List<String>, onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun Explanation(found: Int, isNew: Boolean) {
+private fun Explanation(found: Int, isNew: Boolean, onSendLink: () -> Unit) {
     if (found == 0) {
-        Words(stringResource(R.string.pair_how), size = Size.LEAD)
+        Words(stringResource(R.string.pair_get_it), size = Size.LEAD)
+        BlockButton(stringResource(R.string.pair_send_link), onClick = onSendLink)
+        Words(stringResource(R.string.pair_open_it), size = Size.LEAD)
+        Words(stringResource(R.string.pair_how))
         Words(stringResource(R.string.pair_same_wifi))
     } else {
         if (isNew) {
