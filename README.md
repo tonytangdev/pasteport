@@ -174,6 +174,10 @@ Push a version tag from `main`:
 The tag becomes the version of the Android and Mac apps. Once `make check` passes
 on it and the `release` environment is approved, both appear under Releases, signed.
 
+The same run keeps `play-bundle`, the signed bundle for Google Play. Download it from
+the run's page and upload it in the Play Console by hand. The texts, pictures and answers
+the Play Console asks for are in [android/play/listing.md](android/play/listing.md).
+
 The environment holds these secrets:
 
 | Secret | What it is |
