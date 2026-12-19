@@ -50,7 +50,7 @@ between them, owned by the core.
 
 | | Core | Port | Adapters |
 |---|---|---|---|
-| Desktop agent | every other file in `src/` | `Desktop`, `Person`, `Memory`, `Courier` | `src/main.rs`, `src/adapters/`; stand-ins in tests |
+| Desktop agent | every other file in `src/` | `Desktop`, `Person`, `Memory`, `Courier`, `Releases` | `src/main.rs`, `src/adapters/`; stand-ins in tests |
 | Android app | every other main source file | `Phone`, `Neighbourhood`, `Tailnet` | `*Activity.kt`, `*Service.kt`, `*Receiver.kt`, `Settings.kt`, `screens/`; stand-ins in tests |
 | iOS app | `ios/PhonePasteKit/Sources/PhonePasteCore/` | `Neighbourhood` | every other source file in `ios/`; stand-ins in tests |
 
@@ -100,6 +100,8 @@ Tests go through the agreed seams, with real sockets on localhost:
   `SendToComputerTest.kt`, `PairingTest.kt`, `SendToComputerTests.swift`,
   `SendAwayTests.swift`, `CollectingTests.swift`,
   `PairingTests.swift`).
+- **Updating**: what the Mac app offers and does about a newer version, with a
+  stand-in for the releases (`tests/updating.rs`), which needs no socket.
 - **Starting**: the desktop agent's command line and the address scripts reach
   (`tests/starting.rs`), which need no socket.
 

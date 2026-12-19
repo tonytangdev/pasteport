@@ -38,6 +38,21 @@ removing devices, the one phone that **Ctrl+Option+Cmd+V** sends the clipboard
 to (⌃⌥⌘V in the menu), the number of each phone, and **Launch at login**. macOS asks once whether it may find devices on the
 local network; without that, phones cannot find it.
 
+### Update
+
+PhonePaste checks for a newer version once a day and tells you about each one once. Its
+icon in the menu bar has a dot for as long as one is waiting. Click
+that notification, or choose **Update to PhonePaste …** in the menu: it downloads the new
+version, checks that it is signed by the same developer, restarts and says so. Your
+devices stay paired. If macOS does not let it replace itself, the download page opens instead.
+
+**Check for updates** in the menu looks right away. The check asks GitHub for the number
+of the latest release and sends nothing about you or your devices, though GitHub sees your IP
+address, as any website does. Turn off **Check for updates every day** to stop it.
+
+Versions up to 0.9.0 cannot do this yet: download the next one by hand and drag it over the
+old one. An app you built yourself does not update itself.
+
 ## Pair
 
 1. On the computer, choose **Add a device…** in PhonePaste's menu. Its window opens by
@@ -192,7 +207,8 @@ Push a version tag from `main`:
 
     git tag v0.1.0 && git push origin v0.1.0
 
-The tag becomes the version of the Android and Mac apps. Once `make check` passes
+The tag becomes the version of the Android and Mac apps, and has to be three numbers: Mac
+apps look for `v1.2.3` and for `PhonePaste.dmg` in the latest release to update themselves. Once `make check` passes
 on it and the `release` environment is approved, both appear under Releases, signed.
 
 The same run keeps `play-bundle`, the signed bundle for Google Play. Download it from
