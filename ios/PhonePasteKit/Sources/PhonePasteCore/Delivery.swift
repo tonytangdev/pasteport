@@ -40,7 +40,7 @@ public enum Whereabouts: Sendable {
 }
 
 /// Why something was not opened or copied.
-public enum Problem: Equatable, Sendable {
+public enum Problem: Error, Equatable, Sendable {
     case notPaired
     case nothingToSend
     case outOfReach
@@ -61,7 +61,7 @@ public enum Problem: Equatable, Sendable {
         }
     }
 
-    fileprivate var title: String {
+    var title: String {
         switch self {
         case .notPaired: "Not paired with a computer yet"
         case .nothingToSend: "Nothing to send"
@@ -74,7 +74,7 @@ public enum Problem: Equatable, Sendable {
         }
     }
 
-    fileprivate var advice: String {
+    var advice: String {
         switch self {
         case .notPaired: "Open PhonePaste and pair it with your computer first"
         case .nothingToSend, .unusable: ""

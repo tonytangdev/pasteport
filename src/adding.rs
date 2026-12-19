@@ -2,6 +2,8 @@
 
 use std::net::Ipv4Addr;
 
+use crate::Shortcut;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Adding {
     Looking {
@@ -18,8 +20,8 @@ pub enum Adding {
     },
     Paired {
         phone: String,
-        /// Whether the hotkey now sends the clipboard to it.
-        hotkey: bool,
+        /// What sends the clipboard to it, if it can receive.
+        shortcut: Option<Shortcut>,
     },
     CodesDiffered,
     /// Nobody came in time.

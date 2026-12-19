@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::sync::Arc;
 
-use phonepaste::{Fingerprint, PairedDevice};
+use phonepaste::{Fingerprint, PairedDevice, Shortcut};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{BadIcon, Icon, TrayIcon, TrayIconBuilder};
 
@@ -92,10 +92,13 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
     }
     menu.append(&PredefinedMenuItem::separator())?;
     for device in &view.devices {
-        menu.append(&about(
-            device,
-            view.hotkey_goes_to == Some(device.fingerprint),
-        )?)?;
+        let shortcuts: Vec<_> = view
+            .shortcuts
+            .iter()
+            .filter(|(_, to)| *to == device.fingerprint)
+            .map(|(shortcut, _)| *shortcut)
+            .collect();
+        menu.append(&about(device, &shortcuts)?)?;
     }
     menu.append(&MenuItem::with_id(ADD, "Add a device…", true, None))?;
     menu.append(&PredefinedMenuItem::separator())?;
@@ -119,14 +122,26 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
     Ok(menu)
 }
 
-fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::menu::Error> {
-    let entry = Submenu::new(&device.name, true);
-    if device.identifier.is_some() {
+fn about(device: &PairedDevice, shortcuts: &[Shortcut]) -> Result<Submenu, tray_icon::menu::Error> {
+    let keys: Vec<_> = shortcuts.iter().copied().map(hotkey::name).collect();
+    let note = if device.can_receive() {
+        keys.join("  ")
+    } else {
+        "(only sends so far)".to_owned()
+    };
+    let entry = Submenu::new(format!("{}  {note}", device.name).trim(), true);
+    if device.can_receive() {
         entry.append(&CheckMenuItem::with_id(
             format!("{HOTKEY_TO}{}", device.fingerprint),
-            format!("{} sends the clipboard here", hotkey::NAME),
+            format!("{} sends the clipboard here", hotkey::name(Shortcut::Usual)),
             true,
-            has_hotkey,
+            shortcuts.contains(&Shortcut::Usual),
+            None,
+        ))?;
+    } else {
+        entry.append(&MenuItem::new(
+            "To send to it, open the newest PhonePaste there",
+            false,
             None,
         ))?;
     }
