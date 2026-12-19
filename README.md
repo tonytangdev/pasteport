@@ -94,6 +94,10 @@ Copied text is never shown in the notification, and clipboard managers are
 asked not to keep it, since it is often a password or a code. An opened link is
 announced by its site only.
 
+On a Mac, what arrives also makes a short sound. macOS asks once, at the first
+notification, whether PhonePaste may show them; change it later in System
+Settings → Notifications.
+
 ## Known limits
 
 - Without Tailscale, the devices have to be on the same network, and it has to let

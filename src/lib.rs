@@ -33,9 +33,18 @@ pub trait Desktop: Send + Sync {
     fn copy_text(&self, text: &str) -> Result<(), Failure>;
     /// The text on the clipboard; empty when it holds none.
     fn read_text(&self) -> Result<String, Failure>;
-    fn notify(&self, message: &str);
+    fn notify(&self, message: &str, sound: Sound);
     /// Every address this computer has, on any network.
     fn addresses(&self) -> Vec<IpAddr>;
+}
+
+/// What is heard with a notification.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sound {
+    /// Something came in, while the person may be looking at their phone.
+    Arrival,
+    /// The person just pressed the hotkey here, and is looking already.
+    Silent,
 }
 
 /// What the computer could not do.

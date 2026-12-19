@@ -34,6 +34,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$program" "$app/Contents/MacOS/phonepaste"
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
+cp assets/arrival.wav "$app/Contents/Resources/arrival.wav"
 for key in CFBundleShortVersionString CFBundleVersion; do
     plutil -insert "$key" -string "$version" "$app/Contents/Info.plist"
 done

@@ -17,6 +17,7 @@ use tokio::net::{TcpListener, TcpStream};
 )]
 mod common;
 use common::{Call, FakeDesktop};
+use phonepaste::Sound;
 
 const PHONE: &str = "100.64.0.20";
 
@@ -214,6 +215,17 @@ async fn an_opened_link_is_announced_by_its_site_only() {
         desktop.notifications(),
         vec!["Opened example.com".to_owned()]
     );
+}
+
+#[tokio::test]
+async fn what_arrives_is_heard() {
+    for message in ["https://example.com", "482913"] {
+        let desktop = Arc::new(FakeDesktop::default());
+
+        send_from(&desktop, PHONE, message).await;
+
+        assert_eq!(desktop.sounds(), [Sound::Arrival], "{message}");
+    }
 }
 
 #[tokio::test]

@@ -34,10 +34,14 @@ notify-rust = "4.19.0"
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tray-icon = { version = "0.28.0", default-features = false }
 
-# The window that adds a device. Only on a Mac, since only a Mac can pair so far;
+# wry is the window that adds a device. Only on a Mac, since only a Mac can pair so far;
 # on Linux it would also bring in all of WebKitGTK.
 [target.'cfg(target_os = "macos")'.dependencies]
 wry = { version = "0.58.2", default-features = false }
+# Apple's notification centre, which shows PhonePaste's own icon. While our window
+# is in front macOS shows nothing unless a delegate says so, and writing that
+# delegate takes the unsafe code that this crate forbids itself.
+mac-usernotifications = "0.3.1"
 
 [dev-dependencies]
 # Plain http only: the tests send to this computer itself.

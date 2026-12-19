@@ -13,7 +13,7 @@ use axum::routing::post;
 use axum::serve::{Listener, ListenerExt};
 use url::Url;
 
-use crate::{Desktop, log_problem};
+use crate::{Desktop, Sound, log_problem};
 
 /// The phone stops at the same size: see `protocol/sends.txt`.
 pub(crate) const LARGEST_MESSAGE_BYTES: usize = 1024 * 1024;
@@ -101,7 +101,7 @@ pub(crate) fn receive(desktop: &dyn Desktop, headers: &HeaderMap, body: &str) ->
     };
     match outcome {
         Ok(()) => {
-            desktop.notify(&announcement);
+            desktop.notify(&announcement, Sound::Arrival);
             (StatusCode::OK, reply)
         }
         Err(failure) => {

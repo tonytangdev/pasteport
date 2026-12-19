@@ -2,9 +2,9 @@
 
 use std::net::IpAddr;
 
-use phonepaste::{Desktop, Failure};
+use phonepaste::{Desktop, Failure, Sound};
 
-use super::network;
+use super::{network, notifications};
 
 pub(crate) struct ThisComputer;
 
@@ -35,11 +35,11 @@ impl Desktop for ThisComputer {
         }
     }
 
-    fn notify(&self, message: &str) {
+    fn notify(&self, message: &str, sound: Sound) {
         let message = message.to_owned();
         // Showing a notification can block; never hold up the reply for it.
         std::thread::spawn(move || {
-            if let Err(reason) = show_notification(&message) {
+            if let Err(reason) = notifications::show(&message, sound) {
                 eprintln!("phonepaste: could not show a notification: {reason}");
             }
         });
@@ -48,35 +48,4 @@ impl Desktop for ThisComputer {
     fn addresses(&self) -> Vec<IpAddr> {
         network::machine_addresses()
     }
-}
-
-/// macOS only shows notifications from a signed app bundle, which a bare
-/// binary is not, so the system's own script runner shows it instead. The
-/// message is passed as an argument, never spliced into the script.
-#[cfg(target_os = "macos")]
-fn show_notification(message: &str) -> Result<(), String> {
-    let status = std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", "on run argv"])
-        .args([
-            "-e",
-            "display notification (item 1 of argv) with title \"PhonePaste\"",
-        ])
-        .args(["-e", "end run", "--", message])
-        .status()
-        .map_err(|e| e.to_string())?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("osascript: {status}"))
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn show_notification(message: &str) -> Result<(), String> {
-    notify_rust::Notification::new()
-        .summary("PhonePaste")
-        .body(message)
-        .show()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
 }
