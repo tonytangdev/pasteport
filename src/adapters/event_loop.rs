@@ -9,8 +9,10 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 
 use super::agent::{Agent, receive_from_scripts};
 use super::person::Question;
+use super::releases;
 use super::shown::Shown;
 use super::tray::{Choice, Tray};
+use super::updates::Updating;
 use super::view::Pressed;
 
 /// How soon the window and the menu show that a phone has paired.
@@ -23,6 +25,9 @@ pub(crate) enum News {
     HotkeyPressed,
     ToCompare(Question),
     Pressed(Pressed),
+    UpdatesChanged,
+    /// A newer version is in place.
+    Restart,
 }
 
 /// Never returns once it runs: the operating system delivers menus and hotkeys
@@ -66,7 +71,7 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
                 match (tray, agent.take()) {
                     (Ok(tray), Some(agent)) => {
                         let is_first_time = agent.pairing.is_open();
-                        let mut new = Shown::new(agent, tray, tell.clone());
+                        let mut new = Shown::new(agent, Updating::start(&tell), tray, tell.clone());
                         if is_first_time {
                             new.add_device(target);
                         }
@@ -81,6 +86,13 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
                 }
             }
             Event::UserEvent(News::Chosen(Choice::Quit)) => {
+                *control_flow = ControlFlow::Exit;
+                return;
+            }
+            Event::UserEvent(News::Restart) => {
+                if let Err(reason) = releases::start_once_this_has_quit() {
+                    eprintln!("phonepaste: could not start the new version: {reason}");
+                }
                 *control_flow = ControlFlow::Exit;
                 return;
             }

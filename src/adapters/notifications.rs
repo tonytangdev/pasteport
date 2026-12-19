@@ -31,6 +31,30 @@ pub(super) fn show(message: &str, sound: Sound) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Blocks until the person answers, which can be never. Whether it was a yes.
+#[cfg(target_os = "macos")]
+pub(super) fn offer(message: &str, button: &str) -> Result<bool, String> {
+    use mac_usernotifications::{Action, Notification, block_on, blocking, check_bundle};
+
+    if check_bundle().is_err() || !blocking::request_auth().map_err(|e| e.to_string())? {
+        return Ok(false);
+    }
+    let shown = Notification::new()
+        .title("PhonePaste")
+        .message(message)
+        .action(Action::button(button, button))
+        .send_blocking()
+        .map_err(|e| e.to_string())?;
+    let answer = block_on(shown.response()).map_err(|e| e.to_string())?;
+    Ok(answer.is_default_action() || answer.action_identifier == button)
+}
+
+/// Only said, since nothing is ever offered yet where there is no release.
+#[cfg(not(target_os = "macos"))]
+pub(super) fn offer(message: &str, _button: &str) -> Result<bool, String> {
+    show(message, Sound::Silent).map(|()| false)
+}
+
 /// For `cargo run`: the system's own script runner shows it, under its own icon
 /// and without our sound. The message is passed as an argument, never spliced
 /// into the script.

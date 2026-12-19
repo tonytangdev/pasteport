@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::sync::Arc;
 
-use phonepaste::{Fingerprint, PairedDevice};
+use phonepaste::{AboutUpdates, Fingerprint, PairedDevice};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{BadIcon, Icon, TrayIcon, TrayIconBuilder};
 
@@ -15,6 +15,8 @@ const USE_WIFI: &str = "wifi";
 const HOTKEY_TO: &str = "hotkey:";
 const REMOVE: &str = "remove:";
 const LAUNCH_AT_LOGIN: &str = "launch-at-login";
+const UPDATE: &str = "update";
+const UPDATES_BY_ITSELF: &str = "updates-by-itself";
 const QUIT: &str = "quit";
 
 pub(crate) struct Tray {
@@ -31,22 +33,20 @@ impl Tray {
                 chosen(choice);
             }
         })));
-        let icon = TrayIconBuilder::new().with_tooltip("PhonePaste");
-        // macOS colours a template to suit its menu bar.
-        #[cfg(target_os = "macos")]
-        let icon = icon.with_icon_templated(picture()?);
-        #[cfg(not(target_os = "macos"))]
-        let icon = icon.with_icon(picture()?);
-        Ok(Self {
-            icon: icon.build()?,
-            shown: None,
-        })
+        let icon = TrayIconBuilder::new().build()?;
+        draw(&icon, None)?;
+        Ok(Self { icon, shown: None })
     }
 
     pub(crate) fn show(&mut self, view: View) {
         // A new menu closes the open one, so only when there is something new.
         if self.shown.as_ref() == Some(&view) {
             return;
+        }
+        let beside_icon = view.updates.as_ref().and_then(|about| about.beside_icon);
+        self.icon.set_title(Some(beside_icon.unwrap_or_default()));
+        if let Err(reason) = draw(&self.icon, waiting(&view)) {
+            eprintln!("phonepaste: could not change the icon: {reason}");
         }
         match menu(&view) {
             Ok(menu) => self.icon.set_menu(Some(Box::new(menu))),
@@ -77,6 +77,8 @@ fn choice(id: &str) -> Option<Choice> {
         ADD => Some(Choice::AddDevice),
         USE_WIFI => Some(Choice::UseWifi),
         LAUNCH_AT_LOGIN => Some(Choice::LaunchAtLogin),
+        UPDATE => Some(Choice::Update),
+        UPDATES_BY_ITSELF => Some(Choice::UpdatesByItself),
         QUIT => Some(Choice::Quit),
         _ => None,
     }
@@ -89,6 +91,10 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
         menu.append(&MenuItem::new(text, false, None))?;
     }
     menu.append(&PredefinedMenuItem::separator())?;
+    if let Some(about) = waiting(view) {
+        append_updates(&menu, about)?;
+        menu.append(&PredefinedMenuItem::separator())?;
+    }
     for device in &view.devices {
         menu.append(&about(
             device,
@@ -111,8 +117,33 @@ fn menu(view: &View) -> Result<Menu, tray_icon::menu::Error> {
         view.at_login,
         None,
     ))?;
+    if let Some(about) = &view.updates {
+        menu.append(&CheckMenuItem::with_id(
+            UPDATES_BY_ITSELF,
+            "Check for updates every day",
+            true,
+            about.by_itself,
+            None,
+        ))?;
+    }
+    menu.append(&PredefinedMenuItem::separator())?;
+    if let Some(about) = view.updates.as_ref().filter(|about| !about.is_waiting) {
+        append_updates(&menu, about)?;
+    }
     menu.append(&MenuItem::with_id(QUIT, "Quit PhonePaste", true, None))?;
     Ok(menu)
+}
+
+fn waiting(view: &View) -> Option<&AboutUpdates> {
+    view.updates.as_ref().filter(|about| about.is_waiting)
+}
+
+fn append_updates(menu: &Menu, about: &AboutUpdates) -> Result<(), tray_icon::menu::Error> {
+    menu.append(&MenuItem::new(&about.version, false, None))?;
+    if let Some(action) = &about.action {
+        menu.append(&MenuItem::with_id(UPDATE, action, true, None))?;
+    }
+    Ok(())
 }
 
 fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::menu::Error> {
@@ -140,8 +171,28 @@ fn about(device: &PairedDevice, has_hotkey: bool) -> Result<Submenu, tray_icon::
 const DOTS: &[u8] = include_bytes!("../../assets/tray-icon.alpha");
 const DOTS_ACROSS: u32 = 36;
 
-fn picture() -> Result<Icon, BadIcon> {
+/// The same picture with a badge, for when a newer version waits.
+const DOTS_WITH_BADGE: &[u8] = include_bytes!("../../assets/tray-icon-update.alpha");
+
+fn draw(icon: &TrayIcon, waiting: Option<&AboutUpdates>) -> Result<(), Box<dyn Error>> {
+    let dots = if waiting.is_some() {
+        DOTS_WITH_BADGE
+    } else {
+        DOTS
+    };
+    // macOS colours a template to suit its menu bar.
+    #[cfg(target_os = "macos")]
+    icon.set_icon_templated(Some(picture(dots)?))?;
+    #[cfg(not(target_os = "macos"))]
+    icon.set_icon(Some(picture(dots)?))?;
+    // VoiceOver and a resting pointer get words for what the badge says.
+    let words = waiting.and_then(|about| about.action.as_deref());
+    icon.set_tooltip(Some(words.unwrap_or("PhonePaste")))?;
+    Ok(())
+}
+
+fn picture(dots: &[u8]) -> Result<Icon, BadIcon> {
     // A blue that shows on the light and the dark taskbars of Windows.
-    let pixels = DOTS.iter().flat_map(|solid| [0x3B, 0x82, 0xF6, *solid]);
+    let pixels = dots.iter().flat_map(|solid| [0x3B, 0x82, 0xF6, *solid]);
     Icon::from_rgba(pixels.collect(), DOTS_ACROSS, DOTS_ACROSS)
 }

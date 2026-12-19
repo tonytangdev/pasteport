@@ -1,6 +1,6 @@
 //! What the menu shows, and what can be picked in it.
 
-use phonepaste::{Fingerprint, PairedDevice};
+use phonepaste::{AboutUpdates, Fingerprint, PairedDevice};
 
 #[derive(PartialEq, Eq)]
 pub(crate) struct View {
@@ -10,6 +10,8 @@ pub(crate) struct View {
     pub(crate) hotkey_goes_to: Option<Fingerprint>,
     pub(crate) use_wifi: bool,
     pub(crate) at_login: bool,
+    /// None when it was not made from a release, and has nothing to update to.
+    pub(crate) updates: Option<AboutUpdates>,
 }
 
 #[cfg_attr(
@@ -22,6 +24,8 @@ pub(crate) enum Choice {
     HotkeyTo(Fingerprint),
     Remove(Fingerprint),
     LaunchAtLogin,
+    Update,
+    UpdatesByItself,
     Quit,
 }
 

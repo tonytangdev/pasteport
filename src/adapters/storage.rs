@@ -29,6 +29,10 @@ pub(crate) fn devices() -> io::Result<File> {
     Ok(File(folder()?.join("devices")))
 }
 
+pub(crate) fn updates() -> io::Result<File> {
+    Ok(File(folder()?.join("updates")))
+}
+
 /// This computer's certificate, made the first time. One that cannot be read
 /// is an error rather than a new one: every phone would have to pair again.
 pub(crate) fn identity() -> io::Result<Identity> {

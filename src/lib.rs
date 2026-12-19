@@ -8,9 +8,11 @@ mod outgoing;
 mod pairing;
 mod receiving;
 mod receiving_paired;
+mod releases;
 mod starting;
 mod tailnet;
 mod transcript;
+mod updating;
 mod wifi;
 
 pub use adding::Adding;
@@ -21,8 +23,10 @@ pub use outgoing::{Courier, Parcel, Receipt, Route, Undelivered, send_clipboard_
 pub use pairing::{Me, Pairing, Person};
 pub use receiving::serve;
 pub use receiving_paired::serve_devices;
+pub use releases::{NotInstalled, RELEASES, Releases, Version};
 pub use starting::Ready;
 pub use tailnet::TAILSCALE_HEADER;
+pub use updating::{AboutUpdates, Next, Updates};
 pub use wifi::{Announcement, admits, announcement, status};
 
 use std::net::IpAddr;
@@ -58,6 +62,7 @@ pub enum Failure {
     TextNotCopied,
     ClipboardNotRead,
     DevicesNotKept,
+    UpdatesNotKept,
 }
 
 /// The only place the library prints, so that what was sent has one door it
@@ -73,6 +78,7 @@ pub(crate) fn log_problem(failure: Failure) {
         Failure::TextNotCopied => "could not copy",
         Failure::ClipboardNotRead => "could not read the clipboard",
         Failure::DevicesNotKept => "could not save the paired devices",
+        Failure::UpdatesNotKept => "could not save what is known about updates",
     };
     eprintln!("phonepaste: {reason}");
 }
