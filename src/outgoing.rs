@@ -4,7 +4,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
 use crate::tailnet::tailscale_address;
-use crate::{Desktop, Devices, PairedDevice, log_problem};
+use crate::{Desktop, Devices, PairedDevice, Sound, log_problem};
 
 /// The port paired devices listen on, as `protocol/pairing.md` agrees it.
 const DEVICE_PORT: u16 = 7778;
@@ -82,8 +82,8 @@ pub fn send_clipboard_to(
             send(courier, devices, &parcel)
         });
     match outcome {
-        Ok(()) => desktop.notify(&format!("Sent to {}", device.name)),
-        Err(problem) => desktop.notify(&problem),
+        Ok(()) => desktop.notify(&format!("Sent to {}", device.name), Sound::Silent),
+        Err(problem) => desktop.notify(&problem, Sound::Silent),
     }
 }
 

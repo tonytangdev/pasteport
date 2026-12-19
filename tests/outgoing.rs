@@ -16,7 +16,9 @@ mod common;
 use common::computer::Computer;
 use common::{FakeDesktop, device};
 
-use phonepaste::{Courier, PairedDevice, Parcel, Receipt, Route, Undelivered, send_clipboard_to};
+use phonepaste::{
+    Courier, PairedDevice, Parcel, Receipt, Route, Sound, Undelivered, send_clipboard_to,
+};
 
 /// A way to the device where each try ends as the test says.
 struct StandInCourier {
@@ -186,4 +188,19 @@ fn a_clipboard_that_cannot_be_read_is_reported() {
 
     assert!(courier.carried.lock().unwrap().is_empty());
     assert_eq!(desktop.notifications(), ["Could not read the clipboard"]);
+}
+
+#[test]
+fn sending_from_this_computer_makes_no_sound_however_it_ends() {
+    for ending in [Ok(200), Err(Undelivered::OutOfReach)] {
+        let desktop = FakeDesktop {
+            clipboard: "hello".into(),
+            ..Default::default()
+        };
+        let devices = Computer::new().devices;
+
+        send_clipboard_to(&desktop, &courier(&[ending]), &devices, &device("my-phone"));
+
+        assert_eq!(desktop.sounds(), [Sound::Silent], "{ending:?}");
+    }
 }

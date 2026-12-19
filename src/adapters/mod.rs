@@ -11,6 +11,7 @@ mod hotkey;
 #[cfg(any(target_os = "macos", windows))]
 mod login;
 mod network;
+mod notifications;
 mod person;
 mod shown;
 mod storage;

@@ -5,13 +5,13 @@ pub(crate) mod computer;
 use std::net::IpAddr;
 use std::sync::Mutex;
 
-use phonepaste::{Desktop, Failure, Fingerprint, PairedDevice};
+use phonepaste::{Desktop, Failure, Fingerprint, PairedDevice, Sound};
 
 #[derive(Debug, PartialEq, Clone)]
 pub(crate) enum Call {
     Opened(String),
     Copied(String),
-    Notified(String),
+    Notified(String, Sound),
 }
 
 #[derive(Default)]
@@ -36,7 +36,7 @@ impl FakeDesktop {
     pub(crate) fn actions(&self) -> Vec<Call> {
         self.recorded()
             .into_iter()
-            .filter(|c| !matches!(c, Call::Notified(_)))
+            .filter(|c| !matches!(c, Call::Notified(..)))
             .collect()
     }
 
@@ -44,7 +44,17 @@ impl FakeDesktop {
         self.recorded()
             .into_iter()
             .filter_map(|c| match c {
-                Call::Notified(message) => Some(message),
+                Call::Notified(message, _) => Some(message),
+                _ => None,
+            })
+            .collect()
+    }
+
+    pub(crate) fn sounds(&self) -> Vec<Sound> {
+        self.recorded()
+            .into_iter()
+            .filter_map(|c| match c {
+                Call::Notified(_, sound) => Some(sound),
                 _ => None,
             })
             .collect()
@@ -76,8 +86,8 @@ impl Desktop for FakeDesktop {
         }
         Ok(self.clipboard.clone())
     }
-    fn notify(&self, message: &str) {
-        self.record(Call::Notified(message.into()));
+    fn notify(&self, message: &str, sound: Sound) {
+        self.record(Call::Notified(message.into(), sound));
     }
     fn addresses(&self) -> Vec<IpAddr> {
         self.addresses.clone()
